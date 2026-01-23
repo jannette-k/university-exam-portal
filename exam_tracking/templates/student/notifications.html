@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Notifications - Exam Tracker{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="page-title">
+                    <i class="bi bi-bell me-2"></i>
+                    Notifications
+                </h1>
+                <p class="text-muted">Stay updated on your exam applications</p>
+            </div>
+            {% if notifications %}
+            <a href="?mark_read=true" class="btn btn-outline-primary">
+                <i class="bi bi-check-all me-2"></i>
+                Mark All as Read
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            {% if notifications %}
+                <div class="notifications-list">
+                    {% for notification in notifications %}
+                    <div class="notification-item {% if not notification.is_read %}unread{% endif %}">
+                        <div class="notification-icon">
+                            {% if notification.notification_type == 'status_update' %}
+                                <i class="bi bi-info-circle-fill text-primary"></i>
+                            {% elif notification.notification_type == 'approval' %}
+                                <i class="bi bi-check-circle-fill text-success"></i>
+                            {% elif notification.notification_type == 'rejection' %}
+                                <i class="bi bi-x-circle-fill text-danger"></i>
+                            {% elif notification.notification_type == 'schedule' %}
+                                <i class="bi bi-calendar-event-fill text-info"></i>
+                            {% elif notification.notification_type == 'marking' %}
+                                <i class="bi bi-clipboard-check-fill text-success"></i>
+                            {% else %}
+                                <i class="bi bi-bell-fill text-secondary"></i>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="notification-content">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="notification-title">
+                                        {{ notification.title }}
+                                        {% if not notification.is_read %}
+                                            <span class="badge bg-primary ms-2">New</span>
+                                        {% endif %}
+                                    </h6>
+                                    <p class="notification-message">{{ notification.message }}</p>
+                                    {% if notification.application %}
+                                    <a href="{% url 'student_application_detail' notification.application.application_id %}" 
+                                       class="notification-link">
+                                        <i class="bi bi-arrow-right-circle me-1"></i>
+                                        View Application {{ notification.application.application_id }}
+                                    </a>
+                                    {% endif %}
+                                </div>
+                                <div class="notification-time">
+                                    <small class="text-muted">
+                                        <i class="bi bi-clock me-1"></i>
+                                        {{ notification.created_at|timesince }} ago
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Pagination -->
+                {% if notifications.has_other_pages %}
+                <div class="card-footer bg-white">
+                    <nav aria-label="Notifications pagination">
+                        <ul class="pagination pagination-sm justify-content-center mb-0">
+                            {% if notifications.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page=1">
+                                        <i class="bi bi-chevron-double-left"></i>
+                                    </a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ notifications.previous_page_number }}">
+                                        <i class="bi bi-chevron-left"></i>
+                                    </a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link"><i class="bi bi-chevron-double-left"></i></span>
+                                </li>
+                                <li class="page-item disabled">
+                                    <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+                                </li>
+                            {% endif %}
+
+                            <li class="page-item active">
+                                <span class="page-link">
+                                    Page {{ notifications.number }} of {{ notifications.paginator.num_pages }}
+                                </span>
+                            </li>
+
+                            {% if notifications.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ notifications.next_page_number }}">
+                                        <i class="bi bi-chevron-right"></i>
+                                    </a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ notifications.paginator.num_pages }}">
+                                        <i class="bi bi-chevron-double-right"></i>
+                                    </a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+                                </li>
+                                <li class="page-item disabled">
+                                    <span class="page-link"><i class="bi bi-chevron-double-right"></i></span>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                </div>
+                {% endif %}
+            {% else %}
+                <div class="empty-state py-5">
+                    <i class="bi bi-bell-slash display-1 text-muted"></i>
+                    <h5 class="mt-3 text-muted">No notifications</h5>
+                    <p class="text-muted">You're all caught up! Check back later for updates.</p>
+                    <a href="{% url 'student_dashboard' %}" class="btn btn-outline-secondary mt-2">
+                        <i class="bi bi-arrow-left me-2"></i>Back to Dashboard
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Notification Types Info -->
+    <div class="card shadow-sm mt-4">
+        <div class="card-body">
+            <h6 class="mb-3">
+                <i class="bi bi-info-circle me-2"></i>
+                Notification Types
+            </h6>
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-info-circle-fill text-primary me-2 fs-5"></i>
+                        <small><strong>Status Update:</strong> Application progress</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-check-circle-fill text-success me-2 fs-5"></i>
+                        <small><strong>Approval:</strong> Application approved</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-x-circle-fill text-danger me-2 fs-5"></i>
+                        <small><strong>Rejection:</strong> Application declined</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-calendar-event-fill text-info me-2 fs-5"></i>
+                        <small><strong>Schedule:</strong> Exam date set</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        setActiveNav('notifications');
+        
+        // Auto-refresh notification count in navbar
+        const refreshNotifications = () => {
+            // This would be implemented with AJAX in production
+            // For now, it's a placeholder for future enhancement
+        };
+    });
+</script>
+{% endblock %}

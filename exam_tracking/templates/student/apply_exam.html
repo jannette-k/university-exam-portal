@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Apply for Exam - Exam Tracking System{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="login-card p-4 shadow-sm">
+                <h2 class="fw-bold mb-4 text-center">
+                    <i class="fa-solid fa-file-pen me-2 text-primary"></i>
+                    Exam Application Form
+                </h2>
+
+                <!-- Messages -->
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <!-- Form -->
+                <form method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
+                    {% csrf_token %}
+
+                    <!-- Student profile fields -->
+                    <div class="mb-3">
+                        {{ form.registration_number.label_tag }}
+                        {{ form.registration_number }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.first_name.label_tag }}
+                        {{ form.first_name }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.last_name.label_tag }}
+                        {{ form.last_name }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.email.label_tag }}
+                        {{ form.email }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.phone_number.label_tag }}
+                        {{ form.phone_number }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.school.label_tag }}
+                        {{ form.school }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.program.label_tag }}
+                        {{ form.program }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.year_of_study.label_tag }}
+                        {{ form.year_of_study }}
+                    </div>
+
+                    <!-- Exam application fields -->
+                    <div class="mb-3">
+                        {{ form.exam_type.label_tag }}
+                        {{ form.exam_type }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.unit_name.label_tag }}
+                        {{ form.unit_name }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.unit_code.label_tag }}
+                        {{ form.unit_code }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.year_taken.label_tag }}
+                        {{ form.year_taken }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.semester_taken.label_tag }}
+                        {{ form.semester_taken }}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.supporting_document.label_tag }}
+                        {{ form.supporting_document }}
+                    </div>
+
+                    <!-- Declaration checkbox -->
+                    <div class="form-check mb-3">
+                        {{ form.declaration_accepted }}
+                        <label class="form-check-label" for="{{ form.declaration_accepted.id_for_label }}">
+                            {{ form.declaration_accepted.label }}
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg w-100 mt-3">
+                        <i class="fa-solid fa-paper-plane me-2"></i>Submit Application
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

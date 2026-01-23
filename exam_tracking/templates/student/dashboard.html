@@ -1,0 +1,229 @@
+{% extends 'base.html' %} {% load static %} {% block title %}Dashboard - Exam
+Tracker{% endblock %} {% block content %}
+<div class="container-fluid">
+  <!-- Page Header -->
+  <div class="page-header">
+    <h1 class="page-title">
+      <i class="bi bi-speedometer2 me-2"></i>
+      Dashboard
+    </h1>
+    <p class="text-muted">
+      Welcome back, {{ student.user.first_name|default:student.user.username }}!
+    </p>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="row g-4 mb-4">
+    <div class="col-md-4">
+      <div class="stat-card stat-card-primary">
+        <div class="stat-icon">
+          <i class="bi bi-folder2-open"></i>
+        </div>
+        <div class="stat-details">
+          <h3 class="stat-number">{{ total_applications }}</h3>
+          <p class="stat-label">Total Applications</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="stat-card stat-card-success">
+        <div class="stat-icon">
+          <i class="bi bi-check-circle"></i>
+        </div>
+        <div class="stat-details">
+          <h3 class="stat-number">{{ approved_applications }}</h3>
+          <p class="stat-label">Approved</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="stat-card stat-card-warning">
+        <div class="stat-icon">
+          <i class="bi bi-clock-history"></i>
+        </div>
+        <div class="stat-details">
+          <h3 class="stat-number">{{ pending_applications }}</h3>
+          <p class="stat-label">Pending Review</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Recent Applications -->
+    <div class="col-lg-8">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white">
+          <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+              <i class="bi bi-clock-history me-2"></i>
+              Recent Applications
+            </h5>
+            <a
+              href="{% url 'student_applications' %}"
+              class="btn btn-sm btn-outline-primary"
+            >
+              View All <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+          </div>
+        </div>
+        <div class="card-body p-0">
+          {% if applications %}
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Application ID</th>
+                  <th>Exam Type</th>
+                  <th>Unit Name</th>
+                  <th>Academic Year</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for app in applications %}
+                <tr>
+                  <td><strong>{{ app.application_id }}</strong></td>
+                  <td>
+                    <span class="badge bg-info"
+                      >{{ app.get_exam_type_display }}</span
+                    >
+                  </td>
+                  <td>{{ app.unit_name }}</td>
+                  <td>{{ app.year_taken }}</td>
+                  <td>
+                    {% if app.status == 'approved' %}
+                    <span class="badge bg-success">
+                      <i class="bi bi-check-circle me-1"></i>Approved
+                    </span>
+                    {% elif app.status == 'rejected' %}
+                    <span class="badge bg-danger">
+                      <i class="bi bi-x-circle me-1"></i>Rejected
+                    </span>
+                    {% elif app.status == 'under_review' %}
+                    <span class="badge bg-warning">
+                      <i class="bi bi-hourglass-split me-1"></i>Under Review
+                    </span>
+                    {% else %}
+                    <span class="badge bg-secondary">
+                      <i class="bi bi-clock me-1"></i>Submitted
+                    </span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <small class="text-muted"
+                      >{{ app.submitted_at|date:"M d, Y" }}</small
+                    >
+                  </td>
+                  <td>
+                    <a
+                      href="{% url 'student_application_detail' app.application_id %}"
+                      class="btn btn-sm btn-outline-primary"
+                    >
+                      <i class="bi bi-eye"></i>
+                    </a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-state py-5">
+            <i class="bi bi-inbox display-1 text-muted"></i>
+            <h5 class="mt-3 text-muted">No applications yet</h5>
+            <p class="text-muted">
+              Start by submitting your first exam application
+            </p>
+            <a
+              href="{% url 'student_apply_exam' %}"
+              class="btn btn-primary mt-2"
+            >
+              <i class="bi bi-plus-circle me-2"></i>Apply for Exam
+            </a>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions & Info -->
+    <div class="col-lg-4">
+      <!-- Quick Actions -->
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white">
+          <h5 class="mb-0">
+            <i class="bi bi-lightning-charge me-2"></i>
+            Quick Actions
+          </h5>
+        </div>
+        <div class="card-body">
+          <div class="d-grid gap-2">
+            <a href="{% url 'student_apply_exam' %}" class="btn btn-primary">
+              <i class="bi bi-file-earmark-plus me-2"></i>
+              New Application
+            </a>
+            <a
+              href="{% url 'student_applications' %}"
+              class="btn btn-outline-secondary"
+            >
+              <i class="bi bi-folder2-open me-2"></i>
+              View Applications
+            </a>
+            <a
+              href="{% url 'student_notifications' %}"
+              class="btn btn-outline-secondary"
+            >
+              <i class="bi bi-bell me-2"></i>
+              Notifications {% if unread_notifications > 0 %}
+              <span class="badge bg-danger ms-1"
+                >{{ unread_notifications }}</span
+              >
+              {% endif %}
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student Info -->
+      <div class="card shadow-sm">
+        <div class="card-header bg-white">
+          <h5 class="mb-0">
+            <i class="bi bi-person-circle me-2"></i>
+            Your Information
+          </h5>
+        </div>
+        <div class="card-body">
+          <div class="info-item">
+            <label>Student ID</label>
+            <p>{{ student.registration_number }}</p>
+          </div>
+          <div class="info-item">
+            <label>Email</label>
+            <p>{{ student.user.email }}</p>
+          </div>
+          <div class="info-item">
+            <label>Program</label>
+            <p>{{ student.program|default:"Not specified" }}</p>
+          </div>
+          <div class="info-item mb-0">
+            <label>Year of Study</label>
+            <p>{{ student.year|default:"Not specified" }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Set active nav item
+  document.addEventListener("DOMContentLoaded", function () {
+    setActiveNav("dashboard");
+  });
+</script>
+{% endblock %}
