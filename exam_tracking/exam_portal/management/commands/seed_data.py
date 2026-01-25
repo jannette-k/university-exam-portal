@@ -6,7 +6,7 @@
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
 from exam_portal.models import (
-    UserProfile, Student, ExamOfficer, Lecturer, UnitAssignment,
+    UserProfile, Student, ExamOfficer, Lecturer, UnitAssignment, Unit,
     ExamApplication, OCRResult, ApplicationReview, ExamMarking, Notification
 )
 from django.core.files.base import ContentFile
@@ -268,6 +268,16 @@ class Command(BaseCommand):
             assigned_units = random.sample(units, min(random.randint(2, 4), len(units))) if units else []
             
             for unit_code, unit_name, program in assigned_units:
+
+                unit, created = Unit.objects.get_or_create(
+                    unit_code=unit_code,
+                    defaults={
+                        "unit_name": unit_name,
+                        "program": program,
+                        "school" : lecturer.department
+                    }
+                )
+                    
                 UnitAssignment.objects.create(
                     lecturer=lecturer,
                     unit_code=unit_code,
@@ -305,12 +315,15 @@ class Command(BaseCommand):
             
             # Pick a random unit assignment
             unit_assignment = random.choice(unit_assignments)
-            
+            # unit = Unit.objects.get(unit_code=unit_assignment.unit_code)
+
             # Create application
+            #ExamApplication.objects.create()
             application = ExamApplication.objects.create(
                 student=student,
                 year_of_study=random.choice(['1', '2', '3', '4']),
                 exam_type=exam_type,
+                # unit=unit,
                 unit_name=unit_assignment.unit_name,
                 unit_code=unit_assignment.unit_code,
                 year_taken=random.randint(2022, 2024),
@@ -321,8 +334,10 @@ class Command(BaseCommand):
                 auto_verified=random.choice([True, False]),
                 assigned_lecturer=unit_assignment.lecturer if status in ['approved', 'exam_received', 'marking_complete', 'submitted_to_officer', 'uploaded_to_portal'] else None,
             )
-            
-            # Create OCR Result
+            # application.unit = Unit.objects.get(unit_code=application.unit_code)
+            # application.save()
+
+            # # Create OCR Result
             confidence = random.uniform(0.7, 0.99)
             OCRResult.objects.create(
                 application=application,

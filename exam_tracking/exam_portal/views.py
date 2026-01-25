@@ -465,8 +465,9 @@ def student_apply_exam(request):
         if form.is_valid():
             application = form.save(commit=False)
             application.student = student
+            application.status = 'submitted'
             application.save()
-                     
+          
             # Create notification
             Notification.objects.create(
                 student=student,

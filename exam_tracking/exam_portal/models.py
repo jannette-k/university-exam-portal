@@ -135,18 +135,19 @@ class Lecturer(models.Model):
     class Meta:
         db_table = 'lecturers'
 
-# class Unit(models.Model):
-#     unit_code = models.CharField(max_length=50, unique=True)
-#     unit_name = models.CharField(max_length=200)
-#     # program = models.CharField(max_length=20)
-#     school = models.CharField(max_length=10, choices=Student.SCHOOL_CHOICES)
+class Unit(models.Model):
+    unit_code = models.CharField(max_length=50, unique=True)
+    unit_name = models.CharField(max_length=200)
+    program = models.CharField(max_length=20)
+    school = models.CharField(max_length=10, choices=Student.SCHOOL_CHOICES)
 
-#     def __str__(self):
-#         return f"{self.unit_code} - {self.unit_name}"
+    def __str__(self):
+        return f"{self.unit_code} - {self.unit_name}"
     
-#     class Meta:
-#         db_table = 'units'
-#         ordering = [ 'unit_code' ]
+    class Meta:
+        db_table='units'
+        ordering = ['unit_code']
+
 
 class UnitAssignment(models.Model):
     """Units assigned to lecturers"""
@@ -201,6 +202,8 @@ class ExamApplication(models.Model):
     
     application_id = models.CharField(max_length=20, unique=True, editable=False)
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='applications')
+    unit = models.ForeignKey(Unit, on_delete=models.SET_NULL, null=True, blank=True)
+
     
     # Academic details
     # This year_of_study should also be included in student model too
@@ -230,6 +233,16 @@ class ExamApplication(models.Model):
     def save(self, *args, **kwargs):
         if not self.application_id:
             # Generate unique application ID
+            # from datetime import datetime
+            # import random
+            # year = datetime.now().year
+            # while True:
+            #     random_str = ''.join(random.choices('0123456789', k=4))
+            #     app_id = f"APP{year}{random_str}"
+            #     if not ExamApplication.objects.filter(application_id=app_id).exists():
+            #         self.application_id = app_id
+            #         break
+            #     super().save(*args, **kwargs)
             import random
             import string
             from datetime import datetime
