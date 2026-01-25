@@ -65,6 +65,7 @@ class Student(models.Model):
     phone_number = models.CharField(max_length=15, blank=True, null=True)
     school = models.CharField(max_length=10, choices=SCHOOL_CHOICES, blank=True, null=True)
     program = models.CharField(max_length=20, choices=PROGRAM_CHOICES, blank=True, null=True)
+    #year_of_study = models.CharField(max_length=1, choices=YEAR_OF_STUDY_CHOICES)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     
@@ -134,6 +135,18 @@ class Lecturer(models.Model):
     class Meta:
         db_table = 'lecturers'
 
+# class Unit(models.Model):
+#     unit_code = models.CharField(max_length=50, unique=True)
+#     unit_name = models.CharField(max_length=200)
+#     # program = models.CharField(max_length=20)
+#     school = models.CharField(max_length=10, choices=Student.SCHOOL_CHOICES)
+
+#     def __str__(self):
+#         return f"{self.unit_code} - {self.unit_name}"
+    
+#     class Meta:
+#         db_table = 'units'
+#         ordering = [ 'unit_code' ]
 
 class UnitAssignment(models.Model):
     """Units assigned to lecturers"""
@@ -163,11 +176,11 @@ class ExamApplication(models.Model):
     )
     
     STATUS_CHOICES = (
-        ('submitted', 'Submitted - Pending Officer Review'),
-        ('under_review', 'Under Review by Officer'),
-        ('approved', 'Approved - Forwarded to Lecturer'),
-        ('rejected', 'Rejected by Officer'),
-        ('exam_received', 'Exam Script Received by Lecturer'),
+        ('submitted', 'Submitted'),
+        ('under_review', 'Under Review'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+        ('exam_received', 'Exam Received'),
         ('marking_complete', 'Marking Complete'),
         ('submitted_to_officer', 'Submitted to Exam Officer'),
         ('uploaded_to_portal', 'Uploaded to Portal'),
@@ -190,6 +203,7 @@ class ExamApplication(models.Model):
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='applications')
     
     # Academic details
+    # This year_of_study should also be included in student model too
     year_of_study = models.CharField(max_length=1, choices=YEAR_OF_STUDY_CHOICES)
     exam_type = models.CharField(max_length=10, choices=EXAM_TYPE_CHOICES)
     unit_name = models.CharField(max_length=200)
@@ -315,6 +329,15 @@ class Notification(models.Model):
     class Meta:
         db_table = 'notifications'
         ordering = ['-created_at']
+
+# class Notification(models.Model):
+#     lecturer = models.ForeignKey(Lecturer, on_delete=models.CASCADE, related_name='notifications')
+#     message = models.TextField()
+#     created_at = models.DateTimeField(auto_now_add=True)
+#     is_read = models.BooleanField(default=False)
+
+#     def __str__(self):
+#         return f"Notification for {self.lecturer.user.username}"
 
 
 # ============================================================================

@@ -1,0 +1,419 @@
+{% extends 'base.html' %} 
+{% load static %} 
+{% block title %}Application {{ application.application_id }} - Exam Tracker{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <!-- Breadcrumb -->
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item">
+        <a href="{% url 'student_dashboard' %}">Dashboard</a>
+      </li>
+      <li class="breadcrumb-item">
+        <a href="{% url 'student_applications' %}">Applications</a>
+      </li>
+      <li class="breadcrumb-item active">{{ application.application_id }}</li>
+    </ol>
+  </nav>
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="d-flex justify-content-between align-items-start">
+      <div>
+        <h1 class="page-title">
+          <i class="bi bi-file-earmark-text me-2"></i>
+          Application Details
+        </h1>
+        <p class="text-muted">
+          Application ID: <strong>{{ application.application_id }}</strong>
+        </p>
+      </div>
+      <div>
+        {% if application.status == 'approved' %}
+        <span class="badge bg-success p-3 fs-6">
+          <i class="bi bi-check-circle me-1"></i>Approved
+        </span>
+        {% elif application.status == 'rejected' %}
+        <span class="badge bg-danger p-3 fs-6">
+          <i class="bi bi-x-circle me-1"></i>Rejected
+        </span>
+        {% elif application.status == 'under_review' %}
+        <span class="badge bg-warning text-dark p-3 fs-6">
+          <i class="bi bi-hourglass-split me-1"></i>Under Review
+        </span>
+        {% elif application.status == 'scheduled' %}
+        <span class="badge bg-primary p-3 fs-6">
+          <i class="bi bi-calendar-check me-1"></i>Scheduled
+        </span>
+        {% elif application.status == 'submitted_to_officer' %}
+        <span class="badge bg-dark p-3 fs-6">
+          <i class="bi bi-flag-fill me-1"></i>Marked exams submitted to exam
+          officer
+        </span>
+        {% elif application.status == 'marking_complete' %}
+        <span class="badge bg-dark p-3 fs-6">
+          <i class="bi bi-flag-fill me-1"></i>Exam marking completed
+        </span>
+        {% elif application.status == 'uploaded_to_portal' %}
+        <span class="badge bg-dark p-3 fs-6">
+          <i class="bi bi-flag-fill me-1"></i>Exam results uploaded to portal
+        </span>
+        {% else %}
+        <span class="badge bg-secondary p-3 fs-6">
+          <i class="bi bi-clock me-1"></i>Submitted
+        </span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Main Application Details -->
+    <div class="col-lg-8">
+      <!-- Application Information -->
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">
+          <h5 class="mb-0">
+            <i class="bi bi-info-circle me-2"></i>
+            Application Information
+          </h5>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="detail-item">
+                <label><i class="bi bi-bookmark-fill me-2"></i>Exam Type</label>
+                <p>
+                  <span
+                    class="badge {% if application.exam_type == 'special' %}bg-info{% else %}bg-warning text-dark{% endif %} fs-6"
+                  >
+                    {{ application.get_exam_type_display }}
+                  </span>
+                </p>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="detail-item">
+                <label
+                  ><i class="bi bi-calendar-event me-2"></i>Submitted On</label
+                >
+                <p>
+                  {{ application.submitted_at|date:"F d, Y" }} at {{ application.submitted_at|time:"g:i A" }}
+                </p>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="detail-item">
+                <label><i class="bi bi-book me-2"></i>Unit Code</label>
+                <p><strong>{{ application.unit_code }}</strong></p>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="detail-item">
+                <label><i class="bi bi-journal-text me-2"></i>Unit Name</label>
+                <p>{{ application.unit_name }}</p>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="detail-item">
+                <label
+                  ><i class="bi bi-calendar-range me-2"></i>Academic Year</label
+                >
+                <p>{{ application.year_taken }}</p>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="detail-item">
+                <label><i class="bi bi-calendar3 me-2"></i>Semester</label>
+                <p>Semester {{ application.semester_taken }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reason -->
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white">
+          <h5 class="mb-0">
+            <i class="bi bi-chat-left-text me-2"></i>
+            Reason for Application
+          </h5>
+        </div>
+        <div class="card-body">
+          <p class="mb-0">{{ application.reason }}</p>
+        </div>
+      </div>
+
+      <!-- Supporting Documents -->
+      {% if application.supporting_documents %}
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white">
+          <h5 class="mb-0">
+            <i class="bi bi-paperclip me-2"></i>
+            Supporting Documents
+          </h5>
+        </div>
+        <div class="card-body">
+          <a
+            href="{{ application.supporting_documents.url }}"
+            class="btn btn-outline-primary"
+            target="_blank"
+            download
+          >
+            <i class="bi bi-download me-2"></i>
+            Download Document
+          </a>
+          <small class="text-muted d-block mt-2">
+            <i class="bi bi-file-earmark me-1"></i>
+            {{ application.supporting_documents.name|default:"document.pdf" }}
+          </small>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Reviewer Comments -->
+      {% if application.review_comments %}
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white">
+          <h5 class="mb-0">
+            <i class="bi bi-chat-square-text me-2"></i>
+            Reviewer Comments
+          </h5>
+        </div>
+        <div class="card-body">
+          <div
+            class="alert alert-{% if application.status == 'approved' %}success{% elif application.status == 'rejected' %}danger{% else %}info{% endif %}"
+          >
+            {{ application.review_comments }}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      {% comment %}
+      <!-- Exam Schedule (if scheduled) -->
+      <!-- {% if application.status == 'scheduled' or application.status ==
+      'completed' %}
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white">
+          <h5 class="mb-0">
+            <i class="bi bi-calendar-check me-2"></i>
+            Exam Schedule
+          </h5>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            {% if application.exam_date %}
+            <div class="col-md-6">
+              <div class="detail-item">
+                <label
+                  ><i class="bi bi-calendar-event me-2"></i>Exam Date</label
+                >
+                <p>
+                  <strong>{{ application.exam_date|date:"F d, Y" }}</strong>
+                </p>
+              </div>
+            </div>
+            {% endif %} {% if application.exam_time %}
+            <div class="col-md-6">
+              <div class="detail-item">
+                <label><i class="bi bi-clock me-2"></i>Exam Time</label>
+                <p><strong>{{ application.exam_time|time:"g:i A" }}</strong></p>
+              </div>
+            </div>
+            {% endif %} {% if application.exam_venue %}
+            <div class="col-md-12">
+              <div class="detail-item">
+                <label><i class="bi bi-geo-alt me-2"></i>Venue</label>
+                <p>{{ application.exam_venue }}</p>
+              </div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endif %} -->
+      {% endcomment %}
+
+      <!-- Marking Information -->
+      {% if marking %}
+      <div class="card shadow-sm">
+        <div class="card-header bg-success text-white">
+          <h5 class="mb-0">
+            <i class="bi bi-clipboard-check me-2"></i>
+            Marking Information
+          </h5>
+        </div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <div class="detail-item">
+                <label><i class="bi bi-star-fill me-2"></i>Score</label>
+                <p>
+                  <strong class="fs-4 text-primary"
+                    >{{ marking.score }}/{{ marking.total_marks }}</strong
+                  >
+                </p>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="detail-item">
+                <label><i class="bi bi-trophy me-2"></i>Grade</label>
+                <p>
+                  <strong class="fs-4 text-success">{{ marking.grade }}</strong>
+                </p>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="detail-item">
+                <label
+                  ><i class="bi bi-calendar-check me-2"></i>Marked On</label
+                >
+                <p>{{ marking.marked_at|date:"M d, Y" }}</p>
+              </div>
+            </div>
+            {% if marking.feedback %}
+            <div class="col-md-12">
+              <div class="detail-item">
+                <label
+                  ><i class="bi bi-chat-square-text me-2"></i>Feedback</label
+                >
+                <div class="alert alert-info mb-0">{{ marking.feedback }}</div>
+              </div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+     
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+      <!-- Timeline -->
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white">
+          <h5 class="mb-0">
+            <i class="bi bi-clock-history me-2"></i>
+            Application Timeline
+          </h5>
+        </div>
+        <div class="card-body">
+          <div class="timeline">
+            <div class="timeline-item active">
+              <div class="timeline-marker"></div>
+              <div class="timeline-content">
+                <h6>Submitted</h6>
+                <small class="text-muted"
+                  >{{ application.submitted_at|date:"M d, Y - g:i A" }}</small
+                >
+              </div>
+            </div>
+
+            {% if application.reviewed_at %}
+            <div class="timeline-item active">
+              <div class="timeline-marker"></div>
+              <div class="timeline-content">
+                <h6>Reviewed</h6>
+                <small class="text-muted"
+                  >{{ application.reviewed_at|date:"M d, Y - g:i A" }}</small
+                >
+              </div>
+            </div>
+            {% endif %} 
+            
+            {% comment %}
+            {% if application.status == 'scheduled' or
+            application.status == 'completed' %}
+            <div class="timeline-item active">
+              <div class="timeline-marker"></div>
+              <div class="timeline-content">
+                <h6>Exam Scheduled</h6>
+                <small class="text-muted"
+                >{{ application.exam_date|date:"M d, Y" }}</small>
+              </div>
+            </div>
+            {% endif %} 
+            {% endcomment %}
+
+            {% if marking %}
+            <div class="timeline-item active">
+              <div class="timeline-marker"></div>
+              <div class="timeline-content">
+                <h6>Marked</h6>
+                <small class="text-muted"
+                  >{{ marking.marked_at|date:"M d, Y - g:i A" }}</small
+                >
+              </div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Assigned Lecturer -->
+      {% if application.assigned_lecturer %}
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white">
+          <h5 class="mb-0">
+            <i class="bi bi-person-check me-2"></i>
+            Assigned Lecturer
+          </h5>
+        </div>
+        <div class="card-body">
+          <div class="d-flex align-items-center">
+            <div class="lecturer-avatar me-3">
+              {{ application.assigned_lecturer.user.get_full_name.0|upper }}
+            </div>
+            <div>
+              <h6 class="mb-0">
+                {{ application.assigned_lecturer.user.get_full_name }}
+              </h6>
+              <small class="text-muted"
+                >{{
+                application.assigned_lecturer.department|default:"Department"
+                }}</small
+              >
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Actions -->
+      <div class="card shadow-sm">
+        <div class="card-header bg-white">
+          <h5 class="mb-0">
+            <i class="bi bi-gear me-2"></i>
+            Actions
+          </h5>
+        </div>
+        <div class="card-body">
+          <div class="d-grid gap-2">
+            <a
+              href="{% url 'student_applications' %}"
+              class="btn btn-outline-secondary"
+            >
+              <i class="bi bi-arrow-left me-2"></i>
+              Back to Applications
+            </a>
+            {% if application.status == 'submitted' %}
+            <button class="btn btn-outline-danger" disabled>
+              <i class="bi bi-x-circle me-2"></i>
+              Cancel Application
+            </button>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    setActiveNav("applications");
+  });
+</script>

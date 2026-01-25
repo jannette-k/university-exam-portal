@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Units - Exam Tracker{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1 class="page-title">
+            <i class="bi bi-book me-2"></i>
+            My Unit Assignments
+        </h1>
+        <p class="text-muted">View and manage your assigned teaching units</p>
+    </div>
+
+    {% if assignments %}
+    <div class="row g-4">
+        {% for assignment in assignments %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card shadow-sm unit-card">
+                <div class="card-header bg-primary text-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">{{ assignment.unit_code }}</h5>
+                        {% if assignment.active %}
+                            <span class="badge bg-success">
+                                <i class="bi bi-check-circle me-1"></i>Active
+                            </span>
+                        {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-body">
+                    <h6 class="card-title">{{ assignment.unit_name }}</h6>
+                    
+                    <div class="unit-details mt-3">
+                        <div class="detail-row">
+                            <i class="bi bi-calendar-range text-primary"></i>
+                            <div>
+                                <small class="text-muted">Academic Year</small>
+                                <p class="mb-0"><strong>{{ assignment.academic_year }}</strong></p>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-row">
+                            <i class="bi bi-calendar3 text-primary"></i>
+                            <div>
+                                <small class="text-muted">Semester</small>
+                                <p class="mb-0"><strong>Semester {{ assignment.semester }}</strong></p>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-row">
+                            <i class="bi bi-building text-primary"></i>
+                            <div>
+                                <small class="text-muted">Department</small>
+                                <p class="mb-0">{{ assignment.department|default:"Not specified" }}</p>
+                            </div>
+                        </div>
+                        
+                        {% if assignment.year_of_study %}
+                        <div class="detail-row">
+                            <i class="bi bi-mortarboard text-primary"></i>
+                            <div>
+                                <small class="text-muted">Year of Study</small>
+                                <p class="mb-0">Year {{ assignment.year_of_study }}</p>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mt-3 pt-3 border-top">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">
+                                <i class="bi bi-clock me-1"></i>
+                                Assigned {{ assignment.created_at|timesince }} ago
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="empty-state py-5">
+                <i class="bi bi-book display-1 text-muted"></i>
+                <h5 class="mt-3 text-muted">No unit assignments</h5>
+                <p class="text-muted">You haven't been assigned any teaching units yet</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Summary Card -->
+    <div class="card shadow-sm mt-4">
+        <div class="card-header bg-white">
+            <h5 class="mb-0">
+                <i class="bi bi-graph-up me-2"></i>
+                Summary
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row text-center g-4">
+                <div class="col-md-4">
+                    <div class="summary-stat">
+                        <i class="bi bi-book-fill text-primary display-6"></i>
+                        <h3 class="mt-2">{{ assignments|length }}</h3>
+                        <p class="text-muted mb-0">Total Units</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="summary-stat">
+                        <i class="bi bi-check-circle-fill text-success display-6"></i>
+                        <h3 class="mt-2">{{ assignments|dictsort:"active"|length }}</h3>
+                        <p class="text-muted mb-0">Active Units</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="summary-stat">
+                        <i class="bi bi-calendar-event-fill text-info display-6"></i>
+                        <h3 class="mt-2">
+                            {% if assignments %}
+                                {{ assignments.0.academic_year }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </h3>
+                        <p class="text-muted mb-0">Current Academic Year</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Information Card -->
+    <div class="card shadow-sm mt-4">
+        <div class="card-body">
+            <h6 class="mb-3">
+                <i class="bi bi-info-circle me-2"></i>
+                About Unit Assignments
+            </h6>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <p class="mb-2">
+                        <i class="bi bi-check-circle text-success me-2"></i>
+                        <strong>Active units</strong> are currently being taught this semester
+                    </p>
+                    <p class="mb-0">
+                        <i class="bi bi-clipboard-check text-primary me-2"></i>
+                        <strong>Unit assignments</strong> are managed by the system administrator
+                    </p>
+                </div>
+                <div class="col-md-6">
+                    <p class="mb-2">
+                        <i class="bi bi-people text-info me-2"></i>
+                        You will be assigned exam marking for students in these units
+                    </p>
+                    <p class="mb-0">
+                        <i class="bi bi-envelope text-warning me-2"></i>
+                        Contact admin if you need to update your unit assignments
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        setActiveNav('units');
+    });
+</script>
+{% endblock %}

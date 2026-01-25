@@ -1,0 +1,397 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Review Application - {{ application.application_id }} - Exam Tracker{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'officer_dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'officer_review_applications' %}">Applications</a></li>
+            <li class="breadcrumb-item active">{{ application.application_id }}</li>
+        </ol>
+    </nav>
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="d-flex justify-content-between align-items-start">
+            <div>
+                <h1 class="page-title">
+                    <i class="bi bi-clipboard-check me-2"></i>
+                    Review Application
+                </h1>
+                <p class="text-muted">Application ID: <strong>{{ application.application_id }}</strong></p>
+            </div>
+            <div>
+                {% if application.status == 'submitted' %}
+                    <span class="badge bg-warning text-dark p-3 fs-6">
+                        <i class="bi bi-clock me-1"></i>Submitted
+                    </span>
+                {% elif application.status == 'under_review' %}
+                    <span class="badge bg-info p-3 fs-6">
+                        <i class="bi bi-search me-1"></i>Under Review
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Review Form -->
+        <div class="col-lg-8">
+            <!-- Student Information -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-person-circle me-2"></i>
+                        Student Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="info-card">
+                                <label><i class="bi bi-person-fill me-2"></i>Full Name</label>
+                                <p>{{ application.student.user.get_full_name }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-card">
+                                <label><i class="bi bi-credit-card me-2"></i>Student ID</label>
+                                <p>{{ application.student.student_id }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-card">
+                                <label><i class="bi bi-envelope me-2"></i>Email</label>
+                                <p>{{ application.student.user.email }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-card">
+                                <label><i class="bi bi-mortarboard me-2"></i>Program</label>
+                                <p>{{ application.student.program|default:"Not specified" }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Application Details -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-file-text me-2"></i>
+                        Application Details
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="info-card">
+                                <label><i class="bi bi-bookmark-fill me-2"></i>Exam Type</label>
+                                <p>
+                                    <span class="badge {% if application.exam_type == 'special' %}bg-info{% else %}bg-warning text-dark{% endif %} fs-6">
+                                        {{ application.get_exam_type_display }}
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-card">
+                                <label><i class="bi bi-calendar-event me-2"></i>Submitted On</label>
+                                <p>{{ application.submitted_at|date:"F d, Y - g:i A" }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-card">
+                                <label><i class="bi bi-book me-2"></i>Unit Code</label>
+                                <p><strong>{{ application.course_code }}</strong></p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-card">
+                                <label><i class="bi bi-journal-text me-2"></i>Unit Name</label>
+                                <p>{{ application.course_name }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-card">
+                                <label><i class="bi bi-calendar-range me-2"></i>Academic Year</label>
+                                <p>{{ application.academic_year }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-card">
+                                <label><i class="bi bi-calendar3 me-2"></i>Semester</label>
+                                <p>Semester {{ application.semester }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reason for Application -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-chat-left-text me-2"></i>
+                        Reason for Application
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-0">{{ application.reason }}</p>
+                </div>
+            </div>
+
+            <!-- Supporting Documents -->
+            {% if application.supporting_documents %}
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-paperclip me-2"></i>
+                        Supporting Documents
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <a href="{{ application.supporting_documents.url }}" 
+                       class="btn btn-outline-primary" 
+                       target="_blank"
+                       download>
+                        <i class="bi bi-download me-2"></i>
+                        Download Document
+                    </a>
+                    <small class="text-muted d-block mt-2">
+                        <i class="bi bi-file-earmark me-1"></i>
+                        {{ application.supporting_documents.name|default:"document.pdf" }}
+                    </small>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- OCR Results (if available) -->
+            {% if ocr_result %}
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-file-earmark-text me-2"></i>
+                        OCR Analysis
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <pre class="bg-light p-3 rounded">{{ ocr_result.extracted_text|default:"No text extracted" }}</pre>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Review Decision Form -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-clipboard-check me-2"></i>
+                        Your Decision
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="reviewForm">
+                        {% csrf_token %}
+                        
+                        <!-- Decision -->
+                        <div class="mb-4">
+                            <label for="{{ form.decision.id_for_label }}" class="form-label required">
+                                <i class="bi bi-check-circle me-1"></i>
+                                Decision
+                            </label>
+                            {{ form.decision }}
+                            {% if form.decision.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.decision.errors }}
+                                </div>
+                            {% endif %}
+                            <small class="form-text text-muted">
+                                Select whether to approve or reject this application
+                            </small>
+                        </div>
+
+                        <!-- Comments -->
+                        <div class="mb-4">
+                            <label for="{{ form.comments.id_for_label }}" class="form-label required">
+                                <i class="bi bi-chat-square-text me-1"></i>
+                                Review Comments
+                            </label>
+                            {{ form.comments }}
+                            {% if form.comments.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.comments.errors }}
+                                </div>
+                            {% endif %}
+                            <small class="form-text text-muted">
+                                Provide detailed comments about your decision. This will be visible to the student.
+                            </small>
+                        </div>
+
+                        <!-- Decision Alert -->
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <strong>Note:</strong> 
+                            <ul class="mb-0 mt-2">
+                                <li>If approved, the system will automatically assign a lecturer from the relevant unit</li>
+                                <li>The student will receive a notification about your decision</li>
+                                <li>Your decision is final and cannot be undone</li>
+                            </ul>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                            <a href="{% url 'officer_review_applications' %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-2"></i>
+                                Back to List
+                            </a>
+                            <button type="submit" class="btn btn-success btn-lg" id="submitBtn">
+                                <i class="bi bi-check-circle me-2"></i>
+                                Submit Review
+                                <span class="spinner-border spinner-border-sm ms-2 d-none" id="submitSpinner"></span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Decision Guide -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-lightbulb me-2"></i>
+                        Review Guidelines
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <h6 class="text-success">
+                        <i class="bi bi-check-circle me-1"></i>
+                        Approve if:
+                    </h6>
+                    <ul class="small mb-3">
+                        <li>Valid reason provided</li>
+                        <li>Supporting documents present</li>
+                        <li>Meets university requirements</li>
+                        <li>Within submission deadline</li>
+                    </ul>
+
+                    <h6 class="text-danger">
+                        <i class="bi bi-x-circle me-1"></i>
+                        Reject if:
+                    </h6>
+                    <ul class="small mb-0">
+                        <li>Insufficient documentation</li>
+                        <li>Invalid reason</li>
+                        <li>Outside policy guidelines</li>
+                        <li>Duplicate application</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Application Timeline -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-clock-history me-2"></i>
+                        Timeline
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        <div class="timeline-item active">
+                            <div class="timeline-marker"></div>
+                            <div class="timeline-content">
+                                <h6>Submitted</h6>
+                                <small class="text-muted">{{ application.submitted_at|date:"M d, Y - g:i A" }}</small>
+                            </div>
+                        </div>
+                        
+                        {% if application.status == 'under_review' %}
+                        <div class="timeline-item active">
+                            <div class="timeline-marker"></div>
+                            <div class="timeline-content">
+                                <h6>Under Review</h6>
+                                <small class="text-muted">In progress</small>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="timeline-item">
+                            <div class="timeline-marker"></div>
+                            <div class="timeline-content">
+                                <h6>Decision Pending</h6>
+                                <small class="text-muted">Awaiting your review</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-graph-up me-2"></i>
+                        Application Stats
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="stat-item">
+                        <i class="bi bi-calendar-event text-primary"></i>
+                        <div>
+                            <small class="text-muted">Submitted</small>
+                            <p class="mb-0"><strong>{{ application.submitted_at|timesince }} ago</strong></p>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <i class="bi bi-bookmark text-info"></i>
+                        <div>
+                            <small class="text-muted">Type</small>
+                            <p class="mb-0"><strong>{{ application.get_exam_type_display }}</strong></p>
+                        </div>
+                    </div>
+                    <div class="stat-item mb-0">
+                        <i class="bi bi-clock text-warning"></i>
+                        <div>
+                            <small class="text-muted">Status</small>
+                            <p class="mb-0"><strong>{{ application.get_status_display }}</strong></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        setActiveNav('applications');
+        
+        // Form submission handling
+        const form = document.getElementById('reviewForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const spinner = document.getElementById('submitSpinner');
+        
+        form.addEventListener('submit', function(e) {
+            // Show confirmation
+            const decision = form.querySelector('select[name="decision"]').value;
+            const decisionText = decision === 'approved' ? 'approve' : 'reject';
+            
+            if (!confirm(`Are you sure you want to ${decisionText} this application? This action cannot be undone.`)) {
+                e.preventDefault();
+                return;
+            }
+            
+            submitBtn.disabled = true;
+            spinner.classList.remove('d-none');
+        });
+    });
+</script>
+{% endblock %}

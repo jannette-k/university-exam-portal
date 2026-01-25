@@ -458,15 +458,15 @@ def student_apply_exam(request):
         student = request.user.student_profile
     except:
         messages.error(request, 'Student profile not found.')
-        return redirect('login')
+        return redirect('student_profile')
     
     if request.method == 'POST':
-        form = ExamApplicationForm(request.POST, request.FILES)
+        form = ExamApplicationForm(request.POST, request.FILES, student=student)
         if form.is_valid():
             application = form.save(commit=False)
             application.student = student
             application.save()
-            
+                     
             # Create notification
             Notification.objects.create(
                 student=student,
@@ -479,7 +479,7 @@ def student_apply_exam(request):
             messages.success(request, f'Application {application.application_id} submitted successfully!')
             return redirect('student_applications')
     else:
-        form = ExamApplicationForm()
+        form = ExamApplicationForm(student=student)
     
     return render(request, 'student/apply_exam.html', {'form': form})
 
@@ -567,7 +567,18 @@ def student_notifications(request):
     
     return render(request, 'student/notifications.html', context)
 
-
+@login_required 
+def student_profile(request):
+    student = request.user.student_profile
+    if request.method == 'POST':
+        form = StudentProfileForm(request.POST, instance=student)
+        if form.is_valid():
+            form.save()
+            return redirect('student_dashboard')
+    else:
+        form = StudentProfileForm(instance=student)
+    return render(request, 'student/profile.html', {'form': form}) 
+       
 # ============================================================================
 # EXAM OFFICER VIEWS
 # ============================================================================
@@ -852,3 +863,4 @@ def lecturer_unit_assignments(request):
     }
     
     return render(request, 'lecturer/unit_assignments.html', context)
+

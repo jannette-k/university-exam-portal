@@ -102,6 +102,20 @@ class StudentEditForm(forms.ModelForm):
             'program': forms.Select(attrs={'class': 'form-control'}),
         }
 
+class StudentProfileForm(forms.ModelForm): 
+    class Meta:
+         model = Student 
+         fields = [ 'registration_number', 'first_name', 'last_name', 'email', 'phone_number', 'school', 'program' ]
+
+         widgets = { 
+             'registration_number': forms.TextInput(attrs={'class': 'form-control'}), 
+             'first_name': forms.TextInput(attrs={'class': 'form-control'}), 
+             'last_name': forms.TextInput(attrs={'class': 'form-control'}), 
+             'email': forms.EmailInput(attrs={'class': 'form-control'}), 
+             'phone_number': forms.TextInput(attrs={'class': 'form-control'}), 
+             'school': forms.Select(attrs={'class': 'form-control'}), 'program': forms.Select(attrs={'class': 'form-control'}),
+             }
+
 
 # ============================================================================
 # EXAM OFFICER FORMS
@@ -263,11 +277,26 @@ class LecturerCreationForm(forms.ModelForm):
 
 class ExamApplicationForm(forms.ModelForm):
     """Form for students to submit exam applications"""
+    registration_number = forms.CharField(disabled=True)
+    first_name = forms.CharField(disabled=True)
+    last_name = forms.CharField(disabled=True)
+    email = forms.EmailField(disabled=True)
+    phone_number = forms.CharField(disabled=True, required=False)
+    school = forms.CharField(disabled=True)
+    program = forms.CharField(disabled=True)
+    year_of_study = forms.IntegerField(required=True)
+
     class Meta:
         model = ExamApplication
-        fields = ['year_of_study', 'exam_type', 'unit_name', 'unit_code',
-                  'year_taken', 'semester_taken', 'supporting_document', 
-                  'declaration_accepted']
+        # year_of_study-edit it from here
+        fields = [
+            'registration_number','first_name','last_name', 'email','phone_number',
+            'school','program',
+
+            'year_of_study','exam_type','unit_name','unit_code',
+            'year_taken','semester_taken','supporting_document','declaration_accepted',
+
+        ]
         widgets = {
             'year_of_study': forms.Select(attrs={'class': 'form-control'}),
             'exam_type': forms.Select(attrs={'class': 'form-control'}),
@@ -281,7 +310,19 @@ class ExamApplicationForm(forms.ModelForm):
         labels = {
             'declaration_accepted': 'I declare that the information provided is true and correct',
         }
-    
+    def __init__(self, *args, **kwargs):
+        student = kwargs.pop('student', None)
+        super().__init__(*args, **kwargs)
+        if student:
+           self.fields['registration_number'].initial = student.registration_number
+           self.fields['first_name'].initial = student.first_name
+           self.fields['last_name'].initial = student.last_name
+           self.fields['email'].initial = student.email
+           self.fields['phone_number'].initial = student.phone_number
+           self.fields['school'].initial = student.school
+           self.fields['program'].initial = student.program
+        #    self.fields['year_of_study'].initial = student.year_of_study
+
     def clean_declaration_accepted(self):
         accepted = self.cleaned_data.get('declaration_accepted')
         if not accepted:
@@ -301,7 +342,6 @@ class ExamApplicationForm(forms.ModelForm):
                 raise ValidationError('Only PDF and image files (JPG, PNG) are allowed.')
         
         return document
-
 
 class ApplicationReviewForm(forms.ModelForm):
     """Form for exam officers to review applications"""

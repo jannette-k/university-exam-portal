@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Review Applications - Exam Tracker{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="page-title">
+                    <i class="bi bi-list-check me-2"></i>
+                    Review Applications
+                </h1>
+                <p class="text-muted">Review and approve student exam applications</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h5 class="mb-0">All Applications</h5>
+                </div>
+                <div class="col-md-6">
+                    <!-- Filter Form -->
+                    <form method="get" class="d-flex justify-content-end gap-2">
+                        <div class="input-group" style="max-width: 200px;">
+                            <label class="input-group-text" for="statusFilter">
+                                <i class="bi bi-funnel"></i>
+                            </label>
+                            <select class="form-select form-select-sm" name="status" id="statusFilter" onchange="this.form.submit()">
+                                <option value="">All Status</option>
+                                <option value="submitted" {% if status_filter == 'submitted' %}selected{% endif %}>Submitted</option>
+                                <option value="under_review" {% if status_filter == 'under_review' %}selected{% endif %}>Under Review</option>
+                            </select>
+                        </div>
+                        <div class="input-group" style="max-width: 200px;">
+                            <label class="input-group-text" for="typeFilter">
+                                <i class="bi bi-bookmark"></i>
+                            </label>
+                            <select class="form-select form-select-sm" name="exam_type" id="typeFilter" onchange="this.form.submit()">
+                                <option value="">All Types</option>
+                                <option value="special" {% if exam_type_filter == 'special' %}selected{% endif %}>Special</option>
+                                <option value="resit" {% if exam_type_filter == 'resit' %}selected{% endif %}>Resit</option>
+                            </select>
+                        </div>
+                        {% if status_filter or exam_type_filter %}
+                        <a href="{% url 'officer_review_applications' %}" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i>
+                        </a>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            {% if applications %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Application ID</th>
+                                <th>Student</th>
+                                <th>Unit</th>
+                                <th>Type</th>
+                                <th>Academic Year</th>
+                                <th>Status</th>
+                                <th>Submitted</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for app in applications %}
+                            <tr>
+                                <td>
+                                    <strong class="text-primary">{{ app.application_id }}</strong>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="student-avatar-sm me-2">
+                                            {{ app.student.user.get_full_name.0|upper }}
+                                        </div>
+                                        <div>
+                                            <strong>{{ app.student.user.get_full_name }}</strong>
+                                            <br>
+                                            <small class="text-muted">{{ app.student.registration_number }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div>
+                                        <strong>{{ app.unit_code }}</strong>
+                                        <br>
+                                        <small class="text-muted">{{ app.unit_name|truncatewords:5 }}</small>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge {% if app.exam_type == 'special' %}bg-info{% else %}bg-warning text-dark{% endif %}">
+                                        {{ app.get_exam_type_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <small>{{ app.year_taken }}</small>
+                                    <br>
+                                    <small class="text-muted">Sem {{ app.semester_taken }}</small>
+                                </td>
+                                <td>
+                                    {% if app.status == 'submitted' %}
+                                        <span class="badge bg-warning text-dark">
+                                            <i class="bi bi-clock me-1"></i>Submitted
+                                        </span>
+                                    {% elif app.status == 'under_review' %}
+                                        <span class="badge bg-info">
+                                            <i class="bi bi-search me-1"></i>Under Review
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <small class="text-muted">
+                                        {{ app.submitted_at|date:"M d, Y" }}
+                                        <br>
+                                        {{ app.submitted_at|time:"g:i A" }}
+                                    </small>
+                                </td>
+                                <td>
+                                    <a href="{% url 'officer_application_review' app.application_id %}" 
+                                       class="btn btn-sm btn-primary"
+                                       data-bs-toggle="tooltip"
+                                       title="Review Application">
+                                        <i class="bi bi-search me-1"></i>
+                                        Review
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                {% if applications.has_other_pages %}
+                <div class="card-footer bg-white">
+                    <nav aria-label="Applications pagination">
+                        <ul class="pagination pagination-sm justify-content-center mb-0">
+                            {% if applications.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page=1{% if status_filter %}&status={{ status_filter }}{% endif %}{% if exam_type_filter %}&exam_type={{ exam_type_filter }}{% endif %}">
+                                        <i class="bi bi-chevron-double-left"></i>
+                                    </a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ applications.previous_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if exam_type_filter %}&exam_type={{ exam_type_filter }}{% endif %}">
+                                        <i class="bi bi-chevron-left"></i>
+                                    </a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link"><i class="bi bi-chevron-double-left"></i></span>
+                                </li>
+                                <li class="page-item disabled">
+                                    <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+                                </li>
+                            {% endif %}
+
+                            <li class="page-item active">
+                                <span class="page-link">
+                                    Page {{ applications.number }} of {{ applications.paginator.num_pages }}
+                                </span>
+                            </li>
+
+                            {% if applications.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ applications.next_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if exam_type_filter %}&exam_type={{ exam_type_filter }}{% endif %}">
+                                        <i class="bi bi-chevron-right"></i>
+                                    </a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ applications.paginator.num_pages }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if exam_type_filter %}&exam_type={{ exam_type_filter }}{% endif %}">
+                                        <i class="bi bi-chevron-double-right"></i>
+                                    </a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+                                </li>
+                                <li class="page-item disabled">
+                                    <span class="page-link"><i class="bi bi-chevron-double-right"></i></span>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                </div>
+                {% endif %}
+            {% else %}
+                <div class="empty-state py-5">
+                    <i class="bi bi-inbox display-1 text-muted"></i>
+                    <h5 class="mt-3 text-muted">
+                        {% if status_filter or exam_type_filter %}
+                            No applications found with selected filters
+                        {% else %}
+                            No applications to review
+                        {% endif %}
+                    </h5>
+                    <p class="text-muted">
+                        {% if status_filter or exam_type_filter %}
+                            Try adjusting your filters
+                        {% else %}
+                            Applications will appear here when students submit them
+                        {% endif %}
+                    </p>
+                    {% if status_filter or exam_type_filter %}
+                        <a href="{% url 'officer_review_applications' %}" class="btn btn-outline-secondary mt-2">
+                            <i class="bi bi-x-circle me-2"></i>Clear Filters
+                        </a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Status Legend -->
+    <div class="card shadow-sm mt-4">
+        <div class="card-body">
+            <h6 class="mb-3">
+                <i class="bi bi-info-circle me-2"></i>
+                Application Status Guide
+            </h6>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <span class="badge bg-warning text-dark me-2">Submitted</span>
+                    <small>New applications awaiting initial review</small>
+                </div>
+                <div class="col-md-6">
+                    <span class="badge bg-info me-2">Under Review</span>
+                    <small>Applications currently being processed</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        setActiveNav('applications');
+        
+        // Initialize tooltips
+        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    });
+</script>
+{% endblock %}

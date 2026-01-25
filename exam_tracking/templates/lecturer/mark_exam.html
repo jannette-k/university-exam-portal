@@ -1,0 +1,329 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Mark Exam - {{ application.application_id }} - Exam Tracker{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'lecturer_dashboard' %}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'lecturer_assignments' %}">Assignments</a></li>
+            <li class="breadcrumb-item active">{{ application.application_id }}</li>
+        </ol>
+    </nav>
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="d-flex justify-content-between align-items-start">
+            <div>
+                <h1 class="page-title">
+                    <i class="bi bi-pencil-square me-2"></i>
+                    {% if marking %}Edit Marking{% else %}Mark Exam{% endif %}
+                </h1>
+                <p class="text-muted">Application ID: <strong>{{ application.application_id }}</strong></p>
+            </div>
+            <div>
+                {% if application.status == 'marking_complete' %}
+                    <span class="badge bg-dark p-3 fs-6">
+                        <i class="bi bi-flag-fill me-1"></i>Marked
+                    </span>
+                {% elif application.status == 'exam_received' %}
+                    <span class="badge bg-primary p-3 fs-6">
+                        <i class="bi bi-inbox me-1"></i>Ready for Marking
+                    </span>
+                {% else %}
+                    <span class="badge bg-success p-3 fs-6">
+                        <i class="bi bi-check-circle me-1"></i>Approved
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Marking Form -->
+        <div class="col-lg-8">
+            <!-- Student & Application Info -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-person-circle me-2"></i>
+                        Student & Exam Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="info-card">
+                                <label><i class="bi bi-person-fill me-2"></i>Student Name</label>
+                                <p>{{ application.student.user.get_full_name }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-card">
+                                <label><i class="bi bi-credit-card me-2"></i>Student ID</label>
+                                <p>{{ application.student.registration_number }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-card">
+                                <label><i class="bi bi-book me-2"></i>Unit Code</label>
+                                <p><strong>{{ application.unit_code }}</strong></p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-card">
+                                <label><i class="bi bi-journal-text me-2"></i>Unit Name</label>
+                                <p>{{ application.unit_name }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-card">
+                                <label><i class="bi bi-bookmark-fill me-2"></i>Exam Type</label>
+                                <p>
+                                    <span class="badge {% if application.exam_type == 'special' %}bg-info{% else %}bg-warning text-dark{% endif %}">
+                                        {{ application.get_exam_type_display }}
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-card">
+                                <label><i class="bi bi-calendar-range me-2"></i>Academic Year</label>
+                                <p>{{ application.year_taken }} - Sem {{ application.semester_taken }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Marking Form -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-clipboard-check me-2"></i>
+                        {% if marking %}Update Marks{% else %}Enter Marks{% endif %}
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="markingForm">
+                        {% csrf_token %}
+                        
+                        <!-- Score -->
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <label for="{{ form.score.id_for_label }}" class="form-label required">
+                                    <i class="bi bi-star-fill me-1"></i>
+                                    Score Obtained
+                                </label>
+                                {{ form.score }}
+                                {% if form.score.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.score.errors }}
+                                    </div>
+                                {% endif %}
+                                <small class="form-text text-muted">Enter the score obtained by the student</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.total_marks.id_for_label }}" class="form-label required">
+                                    <i class="bi bi-trophy me-1"></i>
+                                    Total Marks
+                                </label>
+                                {{ form.total_marks }}
+                                {% if form.total_marks.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.total_marks.errors }}
+                                    </div>
+                                {% endif %}
+                                <small class="form-text text-muted">Enter the total possible marks</small>
+                            </div>
+                        </div>
+
+                        <!-- Grade -->
+                        <div class="mb-4">
+                            <label for="{{ form.grade.id_for_label }}" class="form-label required">
+                                <i class="bi bi-award me-1"></i>
+                                Grade
+                            </label>
+                            {{ form.grade }}
+                            {% if form.grade.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.grade.errors }}
+                                </div>
+                            {% endif %}
+                            <small class="form-text text-muted">Assign the appropriate grade (A, B, C, D, E, F)</small>
+                        </div>
+
+                        <!-- Feedback -->
+                        <div class="mb-4">
+                            <label for="{{ form.feedback.id_for_label }}" class="form-label">
+                                <i class="bi bi-chat-left-text me-1"></i>
+                                Feedback (Optional)
+                            </label>
+                            {{ form.feedback }}
+                            {% if form.feedback.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.feedback.errors }}
+                                </div>
+                            {% endif %}
+                            <small class="form-text text-muted">
+                                Provide constructive feedback for the student
+                            </small>
+                        </div>
+
+                        <!-- Marked At (if editing) -->
+                        {% if marking %}
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <strong>Original Marking Date:</strong> {{ marking.marked_at|date:"F d, Y - g:i A" }}
+                        </div>
+                        {% endif %}
+
+                        <!-- Form Actions -->
+                        <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                            <a href="{% url 'lecturer_assignments' %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-2"></i>
+                                Cancel
+                            </a>
+                            <button type="submit" class="btn btn-success btn-lg" id="submitBtn">
+                                <i class="bi bi-check-circle me-2"></i>
+                                {% if marking %}Update Marks{% else %}Submit Marks{% endif %}
+                                <span class="spinner-border spinner-border-sm ms-2 d-none" id="submitSpinner"></span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Quick Grade Reference -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-list-ol me-2"></i>
+                        Grading Scale
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="grading-scale">
+                        <div class="grade-item">
+                            <span class="grade-badge bg-success">A</span>
+                            <span class="grade-range">70% - 100%</span>
+                        </div>
+                        <div class="grade-item">
+                            <span class="grade-badge bg-info">B</span>
+                            <span class="grade-range">60% - 69%</span>
+                        </div>
+                        <div class="grade-item">
+                            <span class="grade-badge bg-primary">C</span>
+                            <span class="grade-range">50% - 59%</span>
+                        </div>
+                        <div class="grade-item">
+                            <span class="grade-badge bg-warning">D</span>
+                            <span class="grade-range">40% - 49%</span>
+                        </div>
+                        <div class="grade-item">
+                            <span class="grade-badge bg-danger">E</span>
+                            <span class="grade-range">30% - 39%</span>
+                        </div>
+                        <div class="grade-item">
+                            <span class="grade-badge bg-dark">F</span>
+                            <span class="grade-range">0% - 29%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Application Reason -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-chat-square-text me-2"></i>
+                        Application Reason
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-0">{{ application.reason }}</p>
+                </div>
+            </div>
+
+            <!-- Supporting Documents -->
+            {% if application.supporting_documents %}
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-paperclip me-2"></i>
+                        Supporting Documents
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <a href="{{ application.supporting_documents.url }}" 
+                       class="btn btn-outline-primary w-100" 
+                       target="_blank"
+                       download>
+                        <i class="bi bi-download me-2"></i>
+                        Download Document
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        setActiveNav('assignments');
+        
+        // Form submission handling
+        const form = document.getElementById('markingForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const spinner = document.getElementById('submitSpinner');
+        
+        form.addEventListener('submit', function() {
+            submitBtn.disabled = true;
+            spinner.classList.remove('d-none');
+        });
+
+        // Auto-calculate percentage and suggest grade
+        const scoreInput = document.querySelector('input[name="score"]');
+        const totalInput = document.querySelector('input[name="total_marks"]');
+        const gradeSelect = document.querySelector('select[name="grade"]');
+
+        function suggestGrade() {
+            const score = parseFloat(scoreInput.value);
+            const total = parseFloat(totalInput.value);
+
+            if (score && total && total > 0) {
+                const percentage = (score / total) * 100;
+                let suggestedGrade = 'F';
+
+                if (percentage >= 70) suggestedGrade = 'A';
+                else if (percentage >= 60) suggestedGrade = 'B';
+                else if (percentage >= 50) suggestedGrade = 'C';
+                else if (percentage >= 40) suggestedGrade = 'D';
+                else if (percentage >= 30) suggestedGrade = 'E';
+
+                // Show percentage hint
+                const hint = document.createElement('small');
+                hint.className = 'text-success d-block mt-1';
+                hint.innerHTML = `<i class="bi bi-info-circle me-1"></i>Percentage: ${percentage.toFixed(2)}% - Suggested Grade: ${suggestedGrade}`;
+                
+                const existingHint = totalInput.parentElement.querySelector('.text-success');
+                if (existingHint) existingHint.remove();
+                
+                totalInput.parentElement.appendChild(hint);
+            }
+        }
+
+        if (scoreInput && totalInput) {
+            scoreInput.addEventListener('input', suggestGrade);
+            totalInput.addEventListener('input', suggestGrade);
+        }
+    });
+</script>
+{% endblock %}

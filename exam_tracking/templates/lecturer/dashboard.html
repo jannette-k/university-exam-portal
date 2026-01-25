@@ -1,0 +1,253 @@
+{% extends 'base.html' %} {% load static %} {% block title %}Lecturer Dashboard
+- Exam Tracker{% endblock %} {% block content %}
+<div class="container-fluid">
+  <!-- Page Header -->
+  <div class="page-header">
+    <h1 class="page-title">
+      <i class="bi bi-speedometer2 me-2"></i>
+      Lecturer Dashboard
+    </h1>
+    <p class="text-muted">
+      Welcome back, {{
+      lecturer.user.first_name|default:lecturer.user.username }}!
+    </p>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="row g-4 mb-4">
+    <div class="col-md-4">
+      <div class="stat-card stat-card-info">
+        <div class="stat-icon">
+          <i class="bi bi-clipboard-check"></i>
+        </div>
+        <div class="stat-details">
+          <h3 class="stat-number">{{ total_assigned }}</h3>
+          <p class="stat-label">Total Assigned</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="stat-card stat-card-warning">
+        <div class="stat-icon">
+          <i class="bi bi-hourglass-split"></i>
+        </div>
+        <div class="stat-details">
+          <h3 class="stat-number">{{ pending_marking }}</h3>
+          <p class="stat-label">Pending Marking</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="stat-card stat-card-success">
+        <div class="stat-icon">
+          <i class="bi bi-check-circle"></i>
+        </div>
+        <div class="stat-details">
+          <h3 class="stat-number">{{ completed_marking }}</h3>
+          <p class="stat-label">Completed</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Assigned Applications -->
+    <div class="col-lg-8">
+      <div class="card shadow-sm">
+        <div class="card-header bg-white">
+          <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+              <i class="bi bi-list-task me-2"></i>
+              Recent Assignments
+            </h5>
+            <a
+              href="{% url 'lecturer_assignments' %}"
+              class="btn btn-sm btn-outline-primary"
+            >
+              View All <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+          </div>
+        </div>
+        <div class="card-body p-0">
+          {% if assigned_applications %}
+          <div class="table-responsive">
+            <table class="table table-hover mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Student</th>
+                  <th>Program</th>
+                  <th>Unit Name</th>
+                  <th>Unit Code</th>
+                  <th>Exam Type</th>
+                  <th>Status</th>
+                  <th>Updated</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for app in assigned_applications %}
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center">
+                      <div class="student-avatar-sm me-2">
+                        {{ app.student.user.get_full_name.0|upper }}
+                      </div>
+                      <div>
+                        <strong>{{ app.student.user.get_full_name }}</strong>
+                        <br />
+                        <small class="text-muted"
+                          >{{ app.student.registration_number }}</small
+                        >
+                      </div>
+                    </div>
+                  </td>
+                  <td> <strong>{{ app.student.program }}</strong> </td>
+                  <td> <strong>{{ app.unit_name }}</strong> </td>
+                  <td><strong>{{ app.unit_code }}</strong></td>
+                  <td>
+                    <span
+                      class="badge {% if app.exam_type == 'special' %}bg-info{% else %}bg-warning text-dark{% endif %}"
+                    >
+                      {{ app.get_exam_type_display }}
+                    </span>
+                  </td>
+                  <td>
+                    {% if app.status == 'approved' %}
+                    <span class="badge bg-success">
+                      <i class="bi bi-check-circle me-1"></i>Approved
+                    </span>
+                    {% elif app.status == 'exam_received' %}
+                    <span class="badge bg-primary">
+                      <i class="bi bi-inbox me-1"></i>Exam Received
+                    </span>
+                    {% elif app.status == 'marking_complete' %}
+                    <span class="badge bg-dark">
+                      <i class="bi bi-flag-fill me-1"></i>Marked
+                    </span>
+                    {% else %}
+                    <span class="badge bg-secondary"
+                      >{{ app.get_status_display }}</span
+                    >
+                    {% endif %}
+                  </td>
+                  <td>
+                    <small class="text-muted"
+                      >{{ app.updated_at|timesince }} ago</small
+                    >
+                  </td>
+                  <td>
+                    <a
+                      href="{% url 'lecturer_mark_exam' app.application_id %}"
+                      class="btn btn-sm btn-outline-primary"
+                    >
+                      <i class="bi bi-pencil-square"></i>
+                    </a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-state py-5">
+            <i class="bi bi-inbox display-1 text-muted"></i>
+            <h5 class="mt-3 text-muted">No assignments yet</h5>
+            <p class="text-muted">Assigned applications will appear here</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar Info -->
+    <div class="col-lg-4">
+      <!-- Quick Stats -->
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white">
+          <h5 class="mb-0">
+            <i class="bi bi-graph-up me-2"></i>
+            Quick Overview
+          </h5>
+        </div>
+        <div class="card-body">
+          <div class="progress-item mb-3">
+            <div class="d-flex justify-content-between mb-1">
+              <span class="text-muted">Completion Rate</span>
+              <strong>{{ completed_marking }}/{{ total_assigned }}</strong>
+            </div>
+            <div class="progress" style="height: 8px">
+              <!-- <div
+                class="progress-bar bg-success"
+                role="progressbar"
+                <!-- style="width: {% if total_assigned > 0 %}{{ completed_marking|floatformat:0 }}{% else %}0{% endif %}%" -->
+              aria-valuenow="{{ completed_marking }}" aria-valuemin="0"
+              aria-valuemax="{{ total_assigned }}"
+              <!-- </div> -->
+            </div>
+          </div>
+
+          <div class="info-item">
+            <label>Department</label>
+            <p>{{ lecturer.department|default:"Not specified" }}</p>
+          </div>
+          <div class="info-item">
+            <label>Staff ID</label>
+            <p>{{ lecturer.staff_id|default:"Not specified" }}</p>
+          </div>
+          <div class="info-item mb-0">
+            <label>Email</label>
+            <p>{{ lecturer.user.email }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unit Assignments -->
+      <div class="card shadow-sm">
+        <div class="card-header bg-white">
+          <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+              <i class="bi bi-book me-2"></i>
+              My Units
+            </h5>
+            <a
+              href="{% url 'lecturer_unit_assignments' %}"
+              class="btn btn-sm btn-link"
+            >
+              View All
+            </a>
+          </div>
+        </div>
+        <div class="card-body">
+          {% if unit_assignments %}
+          <div class="list-group list-group-flush">
+            {% for unit in unit_assignments %}
+            <div class="list-group-item px-0">
+              <div class="d-flex justify-content-between align-items-start">
+                <div>
+                  <strong>{{ unit.unit_code }}</strong>
+                  <p class="mb-0 small text-muted">
+                    {{ unit.unit_name|truncatewords:6 }}
+                  </p>
+                </div>
+                <span class="badge bg-primary">{{ unit.academic_year }}</span>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="text-muted mb-0 text-center">No units assigned</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    setActiveNav("dashboard");
+  });
+</script>
+{% endblock %}

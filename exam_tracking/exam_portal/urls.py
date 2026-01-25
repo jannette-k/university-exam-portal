@@ -20,6 +20,8 @@ urlpatterns = [
     path('admin/students/create/', views.admin_student_create, name='admin_student_create'),
     path('admin/students/<int:student_id>/edit/', views.admin_student_edit, name='admin_student_edit'),
     path('admin/students/<int:student_id>/delete/', views.admin_student_delete, name='admin_student_delete'),
+    # path('profile/', views.admin_student_profile, name='admin_student_profile'),
+
     
     # Officers Management
     path('admin/officers/', views.admin_officers_list, name='admin_officers_list'),
@@ -41,6 +43,7 @@ urlpatterns = [
     path('student/applications/', views.student_applications, name='student_applications'),
     path('student/applications/<str:app_id>/', views.student_application_detail, name='student_application_detail'),
     path('student/notifications/', views.student_notifications, name='student_notifications'),
+    path('student/profile/', views.student_profile, name='student_profile'),
     
     # ========================================================================
     # EXAM OFFICER URLS
@@ -56,4 +59,5 @@ urlpatterns = [
     path('lecturer/assignments/', views.lecturer_assignments, name='lecturer_assignments'),
     path('lecturer/assignments/<str:app_id>/mark/', views.lecturer_mark_exam, name='lecturer_mark_exam'),
     path('lecturer/units/', views.lecturer_unit_assignments, name='lecturer_unit_assignments'),
+    # path('lecturer/notifications/', views.lecturer_notifications, name='lecturer_notifications'),
 ]
