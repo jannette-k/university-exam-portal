@@ -12,6 +12,7 @@ from exam_portal.models import (
 from django.core.files.base import ContentFile
 import random
 from datetime import datetime, timedelta
+from django.db import connection
 
 
 class Command(BaseCommand):
@@ -26,7 +27,11 @@ class Command(BaseCommand):
         ApplicationReview.objects.all().delete()
         OCRResult.objects.all().delete()
         ExamApplication.objects.all().delete()
+        with connection.cursor() as cursor:
+            cursor.execute("DELETE FROM sqlite_sequence WHERE name='exam_applications';")
+            
         Notification.objects.all().delete()
+        # Unit.objects.all().delete()
         UnitAssignment.objects.all().delete()
         Student.objects.all().delete()
         ExamOfficer.objects.all().delete()
@@ -38,6 +43,7 @@ class Command(BaseCommand):
         self.create_students()
         self.create_exam_officers()
         self.create_lecturers()
+        # self.create_units()
         self.create_unit_assignments()
         self.create_exam_applications()
         
@@ -299,6 +305,7 @@ class Command(BaseCommand):
         lecturers = list(Lecturer.objects.all())
         officers = list(ExamOfficer.objects.all())
         unit_assignments = list(UnitAssignment.objects.all())
+        all_units = list(Unit.objects.all())
         
         statuses = [
             'submitted', 'under_review', 'approved', 'rejected',
@@ -314,25 +321,34 @@ class Command(BaseCommand):
             exam_type = random.choice(exam_types)
             
             # Pick a random unit assignment
-            unit_assignment = random.choice(unit_assignments)
+            # unit_assignment = random.choice(unit_assignments)
+            unit = random.choice(Unit.objects.all())
             # unit = Unit.objects.get(unit_code=unit_assignment.unit_code)
+            assigned_lecturer = None
+
+            if status in [ 'approved', 'exam_received','marking_complete','submitted_to_officer','uploaded_to_portal' ]:
+               unit_assignments = UnitAssignment.objects.filter(unit_code=unit.unit_code)
+
+               if unit_assignments.exists():
+                  assigned_lecturer = random.choice(unit_assignments).lecturer
+
 
             # Create application
-            #ExamApplication.objects.create()
             application = ExamApplication.objects.create(
                 student=student,
                 year_of_study=random.choice(['1', '2', '3', '4']),
                 exam_type=exam_type,
-                # unit=unit,
-                unit_name=unit_assignment.unit_name,
-                unit_code=unit_assignment.unit_code,
+                unit=unit,
+                unit_name=unit.unit_name,
+                unit_code=unit.unit_code,
                 year_taken=random.randint(2022, 2024),
                 semester_taken=random.choice(['1', '2']),
                 supporting_document='documents/sample_document.pdf',
                 declaration_accepted=True,
                 status=status,
                 auto_verified=random.choice([True, False]),
-                assigned_lecturer=unit_assignment.lecturer if status in ['approved', 'exam_received', 'marking_complete', 'submitted_to_officer', 'uploaded_to_portal'] else None,
+                assigned_lecturer=assigned_lecturer
+                # assigned_lecturer=unit_assignment.lecturer if status in ['approved', 'exam_received', 'marking_complete', 'submitted_to_officer', 'uploaded_to_portal'] else None,
             )
             # application.unit = Unit.objects.get(unit_code=application.unit_code)
             # application.save()
@@ -341,10 +357,12 @@ class Command(BaseCommand):
             confidence = random.uniform(0.7, 0.99)
             OCRResult.objects.create(
                 application=application,
-                extracted_text=f"Student Name: {student.first_name} {student.last_name}\nReg No: {student.registration_number}\nUnit: {unit_assignment.unit_code}\nReason: {exam_type.capitalize()} examination required due to medical reasons.",
+                extracted_text=f"Student Name: {student.first_name} {student.last_name}\nReg No: {student.registration_number}\nUnit: {unit.unit_code}\nReason: {exam_type.capitalize()} examination required due to medical reasons.",
+                # extracted_text=f"Student Name: {student.first_name} {student.last_name}\nReg No: {student.registration_number}\nUnit: {unit_assignment.unit_code}\nReason: {exam_type.capitalize()} examination required due to medical reasons.",
                 ocr_summary=f"Document verified for {exam_type} exam application",
                 confidence_score=confidence,
-                keywords_found=['student', 'exam', exam_type, unit_assignment.unit_code],
+                keywords_found=['student', 'exam', exam_type, unit.unit_code],
+                # keywords_found=['student', 'exam', exam_type, unit_assignment.unit_code],
                 verified=confidence > 0.85
             )
             
