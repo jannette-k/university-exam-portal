@@ -92,7 +92,7 @@ class StudentEditForm(forms.ModelForm):
     """Form for editing student details"""
     class Meta:
         model = Student
-        fields = ['first_name', 'last_name', 'email', 'phone_number', 'school', 'program']
+        fields = ['first_name', 'last_name', 'email', 'phone_number', 'school', 'program',]
         widgets = {
             'first_name': forms.TextInput(attrs={'class': 'form-control'}),
             'last_name': forms.TextInput(attrs={'class': 'form-control'}),
@@ -105,7 +105,7 @@ class StudentEditForm(forms.ModelForm):
 class StudentProfileForm(forms.ModelForm): 
     class Meta:
          model = Student 
-         fields = [ 'registration_number', 'first_name', 'last_name', 'email', 'phone_number', 'school', 'program' ]
+         fields = [ 'registration_number', 'first_name', 'last_name', 'email', 'phone_number', 'school', 'program','year_of_study']
 
          widgets = { 
              'registration_number': forms.TextInput(attrs={'class': 'form-control'}), 
@@ -114,6 +114,8 @@ class StudentProfileForm(forms.ModelForm):
              'email': forms.EmailInput(attrs={'class': 'form-control'}), 
              'phone_number': forms.TextInput(attrs={'class': 'form-control'}), 
              'school': forms.Select(attrs={'class': 'form-control'}), 'program': forms.Select(attrs={'class': 'form-control'}),
+             'program': forms.Select(attrs={'class': 'form-control'}),
+             'year_of_study': forms.Select(attrs={'class': 'form-control'}),
              }
 
 
@@ -284,7 +286,12 @@ class ExamApplicationForm(forms.ModelForm):
     phone_number = forms.CharField(disabled=True, required=False)
     school = forms.CharField(disabled=True)
     program = forms.CharField(disabled=True)
-    year_of_study = forms.IntegerField(required=True)
+    # year_of_study = forms.IntegerField(required=True)
+    year_of_study = forms.ChoiceField(
+        choices=ExamApplication.YEAR_OF_STUDY_CHOICES,
+        disabled=True,
+        widget=forms.Select(attrs={'class':'form-control' })
+    )
 
     class Meta:
         model = ExamApplication
@@ -302,7 +309,8 @@ class ExamApplicationForm(forms.ModelForm):
             'exam_type': forms.Select(attrs={'class': 'form-control'}),
             'unit_name': forms.TextInput(attrs={'class': 'form-control'}),
             'unit_code': forms.TextInput(attrs={'class': 'form-control'}),
-            'year_taken': forms.NumberInput(attrs={'class': 'form-control', 'min': '2015', 'max': '2025'}),
+            'year_taken': forms.Select(attrs={'class': 'form-control'}),
+            # 'year_taken': forms.NumberInput(attrs={'class': 'form-control', 'min': '2015', 'max': '2025'}),
             'semester_taken': forms.Select(attrs={'class': 'form-control'}),
             'supporting_document': forms.FileInput(attrs={'class': 'form-control'}),
             'declaration_accepted': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
@@ -322,6 +330,16 @@ class ExamApplicationForm(forms.ModelForm):
            self.fields['school'].initial = student.school
            self.fields['program'].initial = student.program
         #    self.fields['year_of_study'].initial = student.year_of_study
+           self.instance.year_of_study = student.year_of_study
+
+
+        #    if hasattr(student, 'year_of_study') and student.year_of_study:
+        #        self.fields['year_of_study'].initial = student.year_of_study
+           
+        #    # Filter year_taken to only show years below current year
+        #    current_year = int(student.year_of_study)
+        #    available_years = [(str(y), f'Year {y}') for y in range(1, current_year)]
+        #    self.fields['year_taken'].choices = available_years
 
     def clean_declaration_accepted(self):
         accepted = self.cleaned_data.get('declaration_accepted')

@@ -56,7 +56,13 @@ class Student(models.Model):
         ('LLB', 'Bachelor of Laws'),
         ('MBCHB', 'Bachelor of Medicine'),
     )
-    
+    YEAR_OF_STUDY_CHOICES = (
+        ('1', 'Year 1'),
+        ('2', 'Year 2'),
+        ('3', 'Year 3'),
+        ('4', 'Year 4'),
+        ('5', 'Year 5'),
+    )
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='student_profile')
     registration_number = models.CharField(max_length=50, unique=True)
     first_name = models.CharField(max_length=100)
@@ -65,7 +71,7 @@ class Student(models.Model):
     phone_number = models.CharField(max_length=15, blank=True, null=True)
     school = models.CharField(max_length=10, choices=SCHOOL_CHOICES, blank=True, null=True)
     program = models.CharField(max_length=20, choices=PROGRAM_CHOICES, blank=True, null=True)
-    #year_of_study = models.CharField(max_length=1, choices=YEAR_OF_STUDY_CHOICES)
+    year_of_study = models.CharField(max_length=1, choices=YEAR_OF_STUDY_CHOICES, blank=True, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     
@@ -211,7 +217,8 @@ class ExamApplication(models.Model):
     exam_type = models.CharField(max_length=10, choices=EXAM_TYPE_CHOICES)
     unit_name = models.CharField(max_length=200)
     unit_code = models.CharField(max_length=50)
-    year_taken = models.IntegerField()
+    # year_taken = models.IntegerField()
+    year_taken = models.CharField(max_length=1, choices=YEAR_OF_STUDY_CHOICES)
     semester_taken = models.CharField(max_length=1, choices=SEMESTER_CHOICES)
     
     # Document and verification

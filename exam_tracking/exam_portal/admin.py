@@ -5,7 +5,7 @@
 from django.contrib import admin
 from django.utils.html import format_html
 from .models import (
-    UserProfile, Student, ExamOfficer, Lecturer, UnitAssignment,
+    UserProfile, Student, ExamOfficer, Lecturer, Unit, UnitAssignment,
     ExamApplication, OCRResult, ApplicationReview, ExamMarking, Notification
 )
 
@@ -132,7 +132,10 @@ class LecturerAdmin(admin.ModelAdmin):
 # ============================================================================
 # Unit Assignment Admin
 # ============================================================================
-
+@admin.register(Unit) 
+class UnitAdmin(admin.ModelAdmin):
+    list_display = ('unit_code', 'unit_name', 'program', 'school')
+    
 @admin.register(UnitAssignment)
 class UnitAssignmentAdmin(admin.ModelAdmin):
     list_display = ('unit_code', 'unit_name', 'lecturer_name', 'program', 'year', 'semester', 'active')
