@@ -117,7 +117,8 @@ class Command(BaseCommand):
                 email=f"{first_name.lower()}.{last_name.lower()}{i+1}@student.mu.ac.ke",
                 phone_number=f"{random.choice(kenyan_phone_prefixes)}{random.randint(100000, 999999)}",
                 school=school,
-                program=program
+                program=program,
+                year_of_study=random.choice(['1','2','3','4','5'])
             )
         
         self.stdout.write(self.style.SUCCESS(f'  ✓ Created 50 students'))
@@ -283,13 +284,15 @@ class Command(BaseCommand):
                         "school" : lecturer.department
                     }
                 )
-                    
+                year_taken = random.choice(['1', '2', '3', '4', '5'])
+
                 UnitAssignment.objects.create(
                     lecturer=lecturer,
                     unit_code=unit_code,
                     unit_name=unit_name,
                     program=program,
-                    year=random.randint(2023, 2024),
+                    year_taken=year_taken,
+                    # year=random.randint(2023, 2024),
                     semester=random.choice(['1', '2']),
                     active=True
                 )
@@ -320,6 +323,10 @@ class Command(BaseCommand):
             status = random.choice(statuses)
             exam_type = random.choice(exam_types)
             
+            current_year = int(student.year_of_study)
+            available_years = [str(y) for y in range(1, current_year)]
+            year_taken_value = random.choice(available_years) if available_years else '1'
+
             # Pick a random unit assignment
             # unit_assignment = random.choice(unit_assignments)
             unit = random.choice(Unit.objects.all())
@@ -336,12 +343,13 @@ class Command(BaseCommand):
             # Create application
             application = ExamApplication.objects.create(
                 student=student,
-                year_of_study=random.choice(['1', '2', '3', '4']),
+                year_of_study=student.year_of_study,
                 exam_type=exam_type,
                 unit=unit,
                 unit_name=unit.unit_name,
                 unit_code=unit.unit_code,
-                year_taken=random.randint(2022, 2024),
+                yea_taken=year_taken_value,
+                # year_taken=random.randint(2022, 2024),
                 semester_taken=random.choice(['1', '2']),
                 supporting_document='documents/sample_document.pdf',
                 declaration_accepted=True,

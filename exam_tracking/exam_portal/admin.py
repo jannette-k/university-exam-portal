@@ -135,11 +135,11 @@ class LecturerAdmin(admin.ModelAdmin):
 @admin.register(Unit) 
 class UnitAdmin(admin.ModelAdmin):
     list_display = ('unit_code', 'unit_name', 'program', 'school')
-    
+
 @admin.register(UnitAssignment)
 class UnitAssignmentAdmin(admin.ModelAdmin):
-    list_display = ('unit_code', 'unit_name', 'lecturer_name', 'program', 'year', 'semester', 'active')
-    list_filter = ('active', 'program', 'year', 'semester', 'created_at')
+    list_display = ('unit_code', 'unit_name', 'lecturer_name', 'program', 'year_taken', 'semester', 'active')
+    list_filter = ('active', 'program', 'year_taken', 'semester', 'created_at')
     search_fields = ('unit_code', 'unit_name', 'lecturer__first_name', 'lecturer__last_name')
     readonly_fields = ('created_at',)
     

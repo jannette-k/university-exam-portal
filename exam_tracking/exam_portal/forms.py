@@ -329,17 +329,17 @@ class ExamApplicationForm(forms.ModelForm):
            self.fields['phone_number'].initial = student.phone_number
            self.fields['school'].initial = student.school
            self.fields['program'].initial = student.program
-        #    self.fields['year_of_study'].initial = student.year_of_study
-           self.instance.year_of_study = student.year_of_study
+           self.fields['year_of_study'].initial = student.year_of_study
+        #    self.instance.year_of_study = student.year_of_study
 
 
         #    if hasattr(student, 'year_of_study') and student.year_of_study:
         #        self.fields['year_of_study'].initial = student.year_of_study
            
-        #    # Filter year_taken to only show years below current year
-        #    current_year = int(student.year_of_study)
-        #    available_years = [(str(y), f'Year {y}') for y in range(1, current_year)]
-        #    self.fields['year_taken'].choices = available_years
+           # Filter year_taken to only show years below current year
+           current_year = int(student.year_of_study)
+           available_years = [(str(y), f'Year {y}') for y in range(1, current_year)]
+           self.fields['year_taken'].choices = available_years
 
     def clean_declaration_accepted(self):
         accepted = self.cleaned_data.get('declaration_accepted')
@@ -388,15 +388,25 @@ class ExamMarkingForm(forms.ModelForm):
         model = ExamMarking
         fields = ['marks', 'comments']
         widgets = {
-            'marks': forms.NumberInput(attrs={
-                'class': 'form-control',
-                'min': '0',
-                'max': '100',
-                'step': '0.01'
-            }),
+            'marks': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'max': 100}),
             'comments': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
+            # 'marks': forms.NumberInput(attrs={
+            #     'class': 'form-control',
+            #     'min': '0',
+            #     'max': '100',
+            #     'step': '0.01'
+            # }),
+            # 'comments': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
         }
-    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        app = self.instance.application if self.instance and self.instance.application else None
+
+        # Disable if not in allowed statuses OR if locked 
+        if app and (app.status not in ['approved', 'exam_received'] or app.is_locked):
+           for field in self.fields.values(): 
+                field.disabled = True
+                
     def clean_marks(self):
         marks = self.cleaned_data.get('marks')
         if marks is not None:
@@ -409,13 +419,14 @@ class UnitAssignmentForm(forms.ModelForm):
     """Form for assigning units to lecturers"""
     class Meta:
         model = UnitAssignment
-        fields = ['lecturer', 'unit_code', 'unit_name', 'program', 'year', 'semester', 'active']
+        fields = ['lecturer', 'unit_code', 'unit_name', 'program', 'year_taken', 'semester', 'active']
         widgets = {
             'lecturer': forms.Select(attrs={'class': 'form-control'}),
             'unit_code': forms.TextInput(attrs={'class': 'form-control'}),
             'unit_name': forms.TextInput(attrs={'class': 'form-control'}),
             'program': forms.TextInput(attrs={'class': 'form-control'}),
-            'year': forms.NumberInput(attrs={'class': 'form-control'}),
+            'year_taken': forms.Select(attrs={'class': 'form-control'}),
+            # 'year': forms.NumberInput(attrs={'class': 'form-control'}),
             'semester': forms.Select(attrs={'class': 'form-control'}, choices=[('1', 'Semester 1'), ('2', 'Semester 2')]),
             'active': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }

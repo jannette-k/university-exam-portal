@@ -157,11 +157,19 @@ class Unit(models.Model):
 
 class UnitAssignment(models.Model):
     """Units assigned to lecturers"""
+    YEAR_OF_STUDY_CHOICES = (
+        ('1', 'Year 1'),
+        ('2', 'Year 2'),
+        ('3', 'Year 3'),
+        ('4', 'Year 4'),
+        ('5', 'Year 5'),
+    )
+
     lecturer = models.ForeignKey(Lecturer, on_delete=models.CASCADE, related_name='unit_assignments')
     unit_code = models.CharField(max_length=50)
     unit_name = models.CharField(max_length=200)
     program = models.CharField(max_length=20)
-    year = models.IntegerField()
+    year_taken = models.CharField(max_length=1, choices=YEAR_OF_STUDY_CHOICES, blank=True,null=True)
     semester = models.CharField(max_length=1)
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -171,7 +179,7 @@ class UnitAssignment(models.Model):
     
     class Meta:
         db_table = 'unit_assignments'
-        unique_together = ['lecturer', 'unit_code', 'year', 'semester']
+        unique_together = ['lecturer', 'unit_code', 'year_taken', 'semester']
 
 
 class ExamApplication(models.Model):
@@ -210,7 +218,7 @@ class ExamApplication(models.Model):
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='applications')
     unit = models.ForeignKey(Unit, on_delete=models.SET_NULL, null=True, blank=True)
 
-    
+
     # Academic details
     # This year_of_study should also be included in student model too
     year_of_study = models.CharField(max_length=1, choices=YEAR_OF_STUDY_CHOICES)

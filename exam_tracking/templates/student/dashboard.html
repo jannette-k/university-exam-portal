@@ -89,30 +89,11 @@ Tracker{% endblock %} {% block content %}
                 <tr>
                   <td><strong>{{ app.application_id }}</strong></td>
                   <td>
-                    <span class="badge bg-info"
-                      >{{ app.get_exam_type_display }}</span
-                    >
+                    {{ app.get_exam_type_badge|safe }}
                   </td>
                   <td>{{ app.unit_name }}</td>
                   <td>{{ app.year_taken }}</td>
-                  <td>
-                    {% if app.status == 'approved' %}
-                    <span class="badge bg-success">
-                      <i class="bi bi-check-circle me-1"></i>Approved
-                    </span>
-                    {% elif app.status == 'rejected' %}
-                    <span class="badge bg-danger">
-                      <i class="bi bi-x-circle me-1"></i>Rejected
-                    </span>
-                    {% elif app.status == 'under_review' %}
-                    <span class="badge bg-warning">
-                      <i class="bi bi-hourglass-split me-1"></i>Under Review
-                    </span>
-                    {% else %}
-                    <span class="badge bg-secondary">
-                      <i class="bi bi-clock me-1"></i>Submitted
-                    </span>
-                    {% endif %}
+                  <td>{{ app.get_status_badge|safe }}
                   </td>
                   <td>
                     <small class="text-muted"
@@ -212,7 +193,7 @@ Tracker{% endblock %} {% block content %}
           </div>
           <div class="info-item mb-0">
             <label>Year of Study</label>
-            <p>{{ student.year|default:"Not specified" }}</p>
+            <p>{{ student.year_of_study|default:"Not specified" }}</p>
           </div>
         </div>
       </div>

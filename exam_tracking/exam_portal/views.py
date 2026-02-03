@@ -41,7 +41,6 @@ def login_view(request):
     
     return render(request, 'accounts/login.html')
 
-
 @login_required
 def dashboard_redirect(request):
     """Redirect users to their specific dashboard based on user type"""
@@ -626,9 +625,12 @@ def officer_review_applications(request):
         messages.error(request, 'Officer profile not found.')
         return redirect('login')
     
-    applications = ExamApplication.objects.filter(
-        status__in=['submitted', 'under_review']
-    ).select_related('student').order_by('-submitted_at')
+    applications = ExamApplication.objects.select_related(
+        'student','assigned_lecturer'
+        ).order_by('-updated_at')
+    # applications = ExamApplication.objects.filter(
+    #     status__in=['submitted', 'under_review']
+    # ).select_related('student','assigned_lecturer').order_by('-submitted_at')
     
     # Filters
     status_filter = request.GET.get('status', '')
@@ -662,11 +664,20 @@ def officer_application_review(request, app_id):
         messages.error(request, 'Officer profile not found.')
         return redirect('login')
     
+    
+    application = ExamApplication.objects.filter(
+    status__in=['submitted', 'under_review', 'approved', 'rejected','exam_received', 'marking_complete']
+    ).order_by('-submitted_at')
+
     application = get_object_or_404(
         ExamApplication.objects.select_related('student'),
         application_id=app_id
     )
-    
+    # Right after fetching application
+    if application.status == 'submitted':
+       application.status = 'under_review'
+       application.save(update_fields=['status'])
+
     if request.method == 'POST':
         form = ApplicationReviewForm(request.POST)
         if form.is_valid():
@@ -675,9 +686,12 @@ def officer_application_review(request, app_id):
             review.reviewed_by = officer
             review.save()
             
+            old_status = application.status
+
             # Update application status
             if review.decision == 'approved':
                 application.status = 'approved'
+
                 # Find and assign lecturer
                 lecturers = Lecturer.objects.filter(
                     unit_assignments__unit_code=application.unit_code,
@@ -685,37 +699,35 @@ def officer_application_review(request, app_id):
                 )
                 if lecturers.exists():
                     application.assigned_lecturer = lecturers.first()
+
+                application.save()    
                 
                 # Create notification
-                Notification.objects.create(
-                    student=application.student,
-                    application=application,
-                    notification_type='status_update',
-                    title='Application Approved',
-                    message=f'Your application {application.application_id} has been approved.'
-                )
-            elif review.decision == 'rejected':
-                application.status = 'rejected'
-                # Create notification
-                Notification.objects.create(
-                    student=application.student,
-                    application=application,
-                    notification_type='officer_message',
-                    title='Application Rejected',
-                    message=f'Your application {application.application_id} has been rejected. Reason: {review.comments}'
-                )
-            
-            application.save()
+                if application.status != old_status:
+                    Notification.objects.create(
+                        student=application.student,
+                        application=application,
+                        notification_type='status_update',
+                        title='Application Approved',
+                        message=f'Your application {application.application_id} has been approved.'
+                        )
+                elif application.status == 'rejected':
+                    Notification.objects.create(
+                        student=application.student,
+                        application=application,
+                        notification_type='officer_message',
+                        title='Application Rejected',
+                        message=f'Your application {application.application_id} has been rejected. Reason: {review.comments}'
+                    )  
             messages.success(request, 'Review submitted successfully!')
             return redirect('officer_review_applications')
     else:
         form = ApplicationReviewForm()
-    
     try:
         ocr_result = application.ocr_result
     except:
         ocr_result = None
-    
+                
     context = {
         'application': application,
         'form': form,
@@ -807,38 +819,69 @@ def lecturer_mark_exam(request, app_id):
         application_id=app_id,
         assigned_lecturer=lecturer
     )
+    marking, created = ExamMarking.objects.get_or_create( 
+        application=application, 
+        defaults={'lecturer': lecturer} 
+    )
     
-    try:
-        marking = application.marking
-    except:
-        marking = None
-    
+    # try:
+    #     marking = application.marking
+    # except:
+    #     marking = getattr(application, 'marking', None)
+    #     # marking = None
     if request.method == 'POST':
         form = ExamMarkingForm(request.POST, instance=marking)
-        if form.is_valid():
-            marking = form.save(commit=False)
-            marking.application = application
-            marking.lecturer = lecturer
-            marking.save()
+        notif_message = request.POST.get('notif_message', '').strip()
+        # status_action = request.POST.get('status_action')
+
+        if 'exam_received' in request.POST:
+            if application.status == 'approved':
+                application.status = 'exam_received'
+                application.save(update_fields=['status'])
+                Notification.objects.create(
+                    student=application.student,
+                    application=application,
+                    notification_type='status_update',
+                    title='Exam Received',
+                    message=f'Your exam for {application.unit_code} has been received by your lecturer.'
+                )
+                messages.success(request, 'Exam marked as received.')
+                return redirect('lecturer_assignments')
             
-            # Update application status
+    elif 'submit_marks' in request.POST and form.is_valid():
+        marking = form.save(commit=False)
+        marking.application = application
+        marking.lecturer = lecturer
+        marking.save()
+
+        if application.status == 'exam_received':
             application.status = 'marking_complete'
-            application.save()
-            
-            # Create notification
+        elif application.status == 'marking_complete':
+            application.status = 'submitted_to_officer'
+            application.save(update_fields=['status'])
             Notification.objects.create(
                 student=application.student,
                 application=application,
                 notification_type='status_update',
-                title='Marking Complete',
+                title='Exam Status Update',
                 message=f'Your exam for {application.unit_code} has been marked.'
             )
-            
             messages.success(request, 'Marks submitted successfully!')
+            return redirect('lecturer_assignments')
+
+        elif 'send_notification' in request.POST and notif_message:
+            Notification.objects.create(
+                student=application.student,
+                application=application,
+                notification_type='lecturer_message',
+                title='Message from Lecturer',
+                message=notif_message
+            )
+            messages.success(request, 'Notification sent to student.')
             return redirect('lecturer_assignments')
     else:
         form = ExamMarkingForm(instance=marking)
-    
+
     context = {
         'application': application,
         'form': form,
