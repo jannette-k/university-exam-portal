@@ -348,7 +348,7 @@ class Command(BaseCommand):
                 unit=unit,
                 unit_name=unit.unit_name,
                 unit_code=unit.unit_code,
-                yea_taken=year_taken_value,
+                year_taken=year_taken_value,
                 # year_taken=random.randint(2022, 2024),
                 semester_taken=random.choice(['1', '2']),
                 supporting_document='documents/sample_document.pdf',

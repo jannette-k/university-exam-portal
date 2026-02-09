@@ -370,6 +370,30 @@ class ApplicationReviewForm(forms.ModelForm):
             'decision': forms.Select(attrs={'class': 'form-control'}),
             'comments': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
         }
+
+        def __init__(self, *args, application=None, **kwargs):
+            application = kwargs.pop('application', None)
+            super().__init__(*args, **kwargs)
+
+            choices =[
+                ('approved', 'Approved'),
+                ('rejected', 'Rejected'),
+            ]
+            if self.application and self.application.status == 'submitted_to_officer':
+                choices.append(('uploaded_to_portal', 'Uploaded to Portal'))
+
+            self.fields['decision'].choices = choices
+            self.disabled_choices = []
+            if self.application and self.application.status == 'submitted_to_officer':
+                self.disabled_choices = ['approved', 'rejected']
+
+            # if application and application.status == 'submitted_to_officer':
+            #     self.fields['decision'].widget.choices = [
+            #         (value, label) for value, label in choices
+            #     ]
+            #     self.disabled_choices = [value for value, _ in choices if value != 'uploaded_to_portal']
+            # else:
+            #     self.disabled_choices = []
     
     def clean(self):
         cleaned_data = super().clean()

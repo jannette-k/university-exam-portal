@@ -70,8 +70,10 @@
     <div class="sidebar" id="sidebar">
         <div class="sidebar-header">
             <h5 class="mb-0">
-                {% if user.officer_profile %}
-                    Officer Portal
+                {% if user.is_superuser or user.is_staff %}
+                    Admin Portal
+                {% elif user.officer_profile %}
+                    Officer Portal    
                 {% elif user.lecturer_profile %}
                     Lecturer Portal
                 {% else %}
@@ -81,7 +83,93 @@
         </div>
         
         <nav class="nav flex-column sidebar-nav">
-            {% if user.officer_profile %}
+            {% if user.is_superuser or user.is_staff %}
+                <!-- Dashboard -->
+    <a class="nav-link" href="{% url 'admin_dashboard' %}">
+        <i class="bi bi-speedometer2"></i>
+        <span>Dashboard</span>
+    </a>
+
+    <!-- Section: Users -->
+    <div class="sidebar-section">
+ <!-- Section: Users -->
+<div class="sidebar-section">
+    <small class="text-muted px-3 mt-3 d-block">USER MANAGEMENT</small>
+
+    <!-- Students Dropdown -->
+    <div class="nav-item">
+        <a class="nav-link dropdown-toggle-custom" 
+           data-bs-toggle="collapse" 
+           href="#studentsSubmenu" 
+           role="button" 
+           aria-expanded="false" 
+           aria-controls="studentsSubmenu">
+            <i class="bi bi-person-badge"></i>
+            <span>Students</span>
+            <i class="bi bi-chevron-down ms-auto submenu-arrow"></i>
+        </a>
+        <div class="collapse submenu" id="studentsSubmenu">
+            <a class="nav-link submenu-item" href="{% url 'admin_students_list' %}">
+                <i class="bi bi-list-ul"></i>
+                <span>All Students</span>
+            </a>
+            <a class="nav-link submenu-item" href="{% url 'admin_student_create' %}">
+                <i class="bi bi-plus-circle"></i>
+                <span>Add New Student</span>
+            </a>
+            <a class="nav-link submenu-item" href="{% url 'admin_students_list' %}?filter=recent">
+                <i class="bi bi-clock-history"></i>
+                <span>Recently Added</span>
+            </a>
+        </div>
+        <a class="nav-link" href="#">
+            <i class="bi bi-person-workspace"></i>
+            <span>Officers</span>
+        </a>
+
+        <a class="nav-link" href="#">
+            <i class="bi bi-mortarboard"></i>
+            <span>Lecturers</span>
+        </a>
+    </div>
+
+    <!-- Section: Applications -->
+    <div class="sidebar-section">
+        <small class="text-muted px-3 mt-3 d-block">APPLICATIONS</small>
+
+        <a class="nav-link" href="#">
+            <i class="bi bi-folder2-open"></i>
+            <span>All Applications</span>
+        </a>
+
+        <a class="nav-link" href="#">
+            <i class="bi bi-clock-history"></i>
+            <span>Status Tracking</span>
+        </a>
+    </div>
+
+    <!-- Section: System -->
+    <div class="sidebar-section">
+        <small class="text-muted px-3 mt-3 d-block">SYSTEM</small>
+
+        <a class="nav-link" href="#">
+            <i class="bi bi-bell"></i>
+            <span>Announcements</span>
+        </a>
+
+        <a class="nav-link" href="#">
+            <i class="bi bi-shield-lock"></i>
+            <span>Audit Logs</span>
+        </a>
+
+        <a class="nav-link" href="#">
+            <i class="bi bi-gear"></i>
+            <span>Settings</span>
+        </a>
+    </div>
+
+
+            {% elif user.officer_profile %}
                 <!-- Officer Navigation -->
                 <a class="nav-link" href="{% url 'officer_dashboard' %}" data-page="dashboard">
                     <i class="bi bi-speedometer2"></i>

@@ -670,16 +670,22 @@ def officer_application_review(request, app_id):
     ).order_by('-submitted_at')
 
     application = get_object_or_404(
-        ExamApplication.objects.select_related('student'),
+        ExamApplication.objects.select_related(
+            'student',
+            'assigned_lecturer'
+            ),
         application_id=app_id
     )
+    marking = getattr(application, 'marking', None)
+
     # Right after fetching application
     if application.status == 'submitted':
        application.status = 'under_review'
        application.save(update_fields=['status'])
 
     if request.method == 'POST':
-        form = ApplicationReviewForm(request.POST)
+        form = ApplicationReviewForm(request.POST or None, application=application)
+        # form = ApplicationReviewForm(request.POST)
         if form.is_valid():
             review = form.save(commit=False)
             review.application = application
@@ -689,6 +695,10 @@ def officer_application_review(request, app_id):
             old_status = application.status
 
             # Update application status
+            if review.decision == 'uploaded_to_portal':
+                if not marking:
+                    messages.error(request, 'Marks must exist before uploading to portal.')
+                    return redirect(request.path)
             if review.decision == 'approved':
                 application.status = 'approved'
 
@@ -721,7 +731,31 @@ def officer_application_review(request, app_id):
                     )  
             messages.success(request, 'Review submitted successfully!')
             return redirect('officer_review_applications')
+        
+        elif review.decision == 'uploaded_to_portal':
+            if not marking:
+                messages.error(
+                request,
+                'Marks must exist before uploading results to the portal.'
+                )
+            return redirect(request.path)
+        application.status = 'uploaded_to_portal'
+        application.save(update_fields=['status'])
+
+        Notification.objects.create(
+            student=application.student,
+            application=application,
+            notification_type='status_update',
+            title='Results Uploaded',
+            message=f'Your results for {application.unit_code} have been uploaded to the portal.'
+        )
+        messages.success(request, 'Review submitted successfully!')
+        return redirect('officer_review_applications')
+        
+    
     else:
+
+        # form = ApplicationReviewForm(application=application)
         form = ApplicationReviewForm()
     try:
         ocr_result = application.ocr_result
@@ -730,6 +764,7 @@ def officer_application_review(request, app_id):
                 
     context = {
         'application': application,
+        'marking': marking,
         'form': form,
         'ocr_result': ocr_result,
     }
@@ -831,33 +866,31 @@ def lecturer_mark_exam(request, app_id):
     #     # marking = None
     if request.method == 'POST':
         form = ExamMarkingForm(request.POST, instance=marking)
-        notif_message = request.POST.get('notif_message', '').strip()
+        notif_message = request.POST.get('message', '').strip()
         # status_action = request.POST.get('status_action')
 
-        if 'exam_received' in request.POST:
-            if application.status == 'approved':
-                application.status = 'exam_received'
-                application.save(update_fields=['status'])
-                Notification.objects.create(
-                    student=application.student,
-                    application=application,
-                    notification_type='status_update',
-                    title='Exam Received',
-                    message=f'Your exam for {application.unit_code} has been received by your lecturer.'
-                )
-                messages.success(request, 'Exam marked as received.')
-                return redirect('lecturer_assignments')
-            
-    elif 'submit_marks' in request.POST and form.is_valid():
-        marking = form.save(commit=False)
-        marking.application = application
-        marking.lecturer = lecturer
-        marking.save()
+        if 'exam_received' in request.POST and application.status == 'approved':
+            application.status = 'exam_received'
+            application.save(update_fields=['status'])
 
-        if application.status == 'exam_received':
-            application.status = 'marking_complete'
-        elif application.status == 'marking_complete':
-            application.status = 'submitted_to_officer'
+            Notification.objects.create(
+                student=application.student,
+                application=application,
+                notification_type='status_update',
+                title='Exam Received',
+                message=f'Your exam for {application.unit_code} has been received by your lecturer.'
+            )
+            messages.success(request, 'Exam marked as received.')
+            return redirect('lecturer_assignments')
+        
+        # Step 2: Submit marks (marking complete)   
+        if 'submit_marks' in request.POST and form.is_valid() and not application.is_locked:
+            marking = form.save(commit=False)
+            marking.application = application
+            marking.lecturer = lecturer
+            marking.save()
+
+            application.status ='marking_complete'
             application.save(update_fields=['status'])
             Notification.objects.create(
                 student=application.student,
@@ -868,17 +901,33 @@ def lecturer_mark_exam(request, app_id):
             )
             messages.success(request, 'Marks submitted successfully!')
             return redirect('lecturer_assignments')
-
-        elif 'send_notification' in request.POST and notif_message:
+        
+        # Step 3: Submit to Exam Officer (lock marks)
+        if 'submit_to_officer' in request.POST and application.status == 'marking_complete':
+            application.status = "submitted_to_officer"
+            application.save(update_fields=['status'])
             Notification.objects.create(
                 student=application.student,
                 application=application,
-                notification_type='lecturer_message',
-                title='Message from Lecturer',
-                message=notif_message
+                notification_type='status_update',
+                title='Exam Submitted',
+                message=f'Your exam for {application.unit_code} has been submitted to the Exam Officer.'
             )
-            messages.success(request, 'Notification sent to student.')
+            messages.success(request, 'Application submitted to Exam Officer. Marks are now locked.')
             return redirect('lecturer_assignments')
+        
+        # Step 4: Optional message to student
+        if 'send_message' in request.POST and notif_message:
+            Notification.objects.create( 
+                student=application.student, 
+                application=application, 
+                notification_type='lecturer_message', 
+                title='Message from Lecturer', 
+                message=notif_message 
+            )
+            messages.success(request, 'Notification sent to student')
+            return redirect('lecturer_assignments')
+    
     else:
         form = ExamMarkingForm(instance=marking)
 

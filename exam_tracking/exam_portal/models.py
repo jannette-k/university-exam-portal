@@ -214,7 +214,7 @@ class ExamApplication(models.Model):
         ('2', 'Semester 2'),
     )
     
-    application_id = models.CharField(max_length=20, unique=True, editable=False)
+    application_id = models.CharField(max_length=20, unique=True, editable=False, null=True, blank=True)
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='applications')
     unit = models.ForeignKey(Unit, on_delete=models.SET_NULL, null=True, blank=True)
 
@@ -245,30 +245,60 @@ class ExamApplication(models.Model):
     submitted_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     
+    # @property
+    # def application_id(self):
+    #     return f"APP-{self.id:03d}"
     def save(self, *args, **kwargs):
+        from datetime import datetime
+        import random
+
         if not self.application_id:
-            # Generate unique application ID
-            # from datetime import datetime
-            # import random
-            # year = datetime.now().year
-            # while True:
-            #     random_str = ''.join(random.choices('0123456789', k=4))
-            #     app_id = f"APP{year}{random_str}"
-            #     if not ExamApplication.objects.filter(application_id=app_id).exists():
-            #         self.application_id = app_id
-            #         break
-            #     super().save(*args, **kwargs)
-            import random
-            import string
-            from datetime import datetime
             year = datetime.now().year
-            random_str = ''.join(random.choices(string.digits, k=4))
-            self.application_id = f"APP{year}{random_str}"
+            while True:
+                random_str = ''.join(random.choices('0123456789', k=4))
+                app_id = f"APP{year}{random_str}"
+                if not ExamApplication.objects.filter(application_id=app_id).exists():
+                    self.application_id = app_id
+                    break
         super().save(*args, **kwargs)
+        #     import random
+        #     import string
+        #     from datetime import datetime
+        #     year = datetime.now().year
+        #     random_str = ''.join(random.choices(string.digits, k=4))
+        #     self.application_id = f"APP{year}{random_str}"
+        # super().save(*args, **kwargs)
+
+    @property
+    def is_locked(self):
+        return self.status == 'submitted_to_officer'
     
+    def get_status_badge(self):
+        mapping = {
+            'submitted': ('secondary', 'bi-clock', 'Submitted'),
+            'under_review': ('warning', 'bi-hourglass-split', 'Under Review'),
+            'approved': ('success', 'bi-check-circle', 'Approved'),
+            'rejected': ('danger', 'bi-x-circle', 'Rejected'),
+            'exam_received': ('purple', 'bi-inbox', 'Exam Received'),
+            'marking_complete': ('primary', 'bi-pencil-square', 'Marking Complete'),
+            'submitted_to_officer': ('info', 'bi-send-check', 'Submitted to Exam Officer'),
+            'uploaded_to_portal': ('dark', 'bi-upload', 'Uploaded to Portal'),
+            }
+        color, icon, label = mapping.get(self.status, ('secondary', 'bi-question-circle', self.get_status_display()))
+        return f'<span class="badge bg-{color}"><i class="bi {icon} me-1"></i>{label}</span>'
+
+    def get_exam_type_badge(self):
+        mapping = {
+            'resit': ('secondary', 'Resit'),   # grey
+            'retake': ('warning', 'Retake'), # yellow
+            'special': ('info', 'Special'),   # light blue
+            }
+        color, label = mapping.get(self.exam_type, ('secondary', 'bi-question-circle', self.get_exam_type_display()))
+        return f'<span class="badge bg-{color}"></i>{label}</span>'
+
     def __str__(self):
         return f"{self.application_id} - {self.student.registration_number} - {self.unit_code}"
-    
+
     class Meta:
         db_table = 'exam_applications'
         ordering = ['-submitted_at']

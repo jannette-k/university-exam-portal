@@ -197,23 +197,51 @@
                 <div class="card-body">
                     <form method="post" id="reviewForm">
                         {% csrf_token %}
+                        {% if marking %}
+                        <div class="card shadow-sm mb-4">
+                            <div class="card-header bg-success text-white">
+                                <h5 class="mb-0">
+                                    <i class="bi bi-award me-2"></i>Lecturer Marking</h5>
+                                </div>
+                                <div class="card-body">
+                                    <p><strong>Marks:</strong> {{ marking.marks }}</p>
+                                    <p>
+                                        <strong>Lecturer:</strong>
+                                        {{ marking.lecturer.user.get_full_name }}
+                                        ({{ marking.lecturer.user.email }})
+                                    </p>
+                                    <small class="text-muted">
+                                        Marked on {{ marking.updated_at|date:"F d, Y - g:i A" }}
+                                    </small>
+                                </div>
+                            </div>
+                            {% endif %}
+
                         
                         <!-- Decision -->
-                        <div class="mb-4">
+                         <div class="mb-4">
                             <label for="{{ form.decision.id_for_label }}" class="form-label required">
-                                <i class="bi bi-check-circle me-1"></i>
-                                Decision
-                            </label>
-                            {{ form.decision }}
+                                <i class="bi bi-check-circle me-1"></i>Decision</label>
+                                <select name="{{ form.decision.name }}" class="form-control" id="{{ form.decision.id_for_label }}">
+                                    {% for value, label in form.fields.decision.choices %}
+                                    <option value="{{ value }}"
+                                    {% if form.disabled_choices and value in form.disabled_choices %}
+                                    disabled{% endif %}
+                                    {% if form.decision.value == value %}
+                                    selected
+                                    {% endif %}>
+                                    {{ label }}
+                                </option>
+                                {% endfor %}
+                            </select>
                             {% if form.decision.errors %}
-                                <div class="invalid-feedback d-block">
-                                    {{ form.decision.errors }}
-                                </div>
+                            <div class="invalid-feedback d-block">
+                                {{ form.decision.errors }}
+                            </div>
                             {% endif %}
-                            <small class="form-text text-muted">
-                                Select whether to approve or reject this application
-                            </small>
+                            <small class="form-text text-muted">Select your review decision</small>
                         </div>
+
 
                         <!-- Comments -->
                         <div class="mb-4">

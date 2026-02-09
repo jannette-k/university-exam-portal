@@ -13,14 +13,15 @@ urlpatterns = [
     # ========================================================================
     # ADMIN URLS
     # ========================================================================
-    path('admin/dashboard/', views.admin_dashboard, name='admin_dashboard'),
+    # path('admin/dashboard/', views.admin_dashboard, name='admin_dashboard'),
+    path('dashboard/admin/', views.admin_dashboard, name='admin_dashboard'),
     
     # Students Management
-    path('admin/students/', views.admin_students_list, name='admin_students_list'),
-    path('admin/students/create/', views.admin_student_create, name='admin_student_create'),
-    path('admin/students/<int:student_id>/edit/', views.admin_student_edit, name='admin_student_edit'),
-    path('admin/students/<int:student_id>/delete/', views.admin_student_delete, name='admin_student_delete'),
-    # path('profile/', views.admin_student_profile, name='admin_student_profile'),
+    path('admin-students/', views.admin_students_list, name='admin_students_list'),
+    path('admin-students/create/', views.admin_student_create, name='admin_student_create'),
+    path('admin-students/<int:student_id>/edit/', views.admin_student_edit, name='admin_student_edit'),
+    path('admin-students/<int:student_id>/delete/', views.admin_student_delete, name='admin_student_delete'),
+    # path('admin-profile/', views.admin_student_profile, name='admin_student_profile'),
 
     
     # Officers Management
@@ -33,7 +34,7 @@ urlpatterns = [
     
     # Applications Management
     path('admin/applications/', views.admin_applications_list, name='admin_applications_list'),
-    path('admin/applications/<str:app_id>/', views.admin_application_detail, name='admin_application_detail'),
+    path('admin/applications/<str:app_id>/', views.admin_application_detail, name='admin_app9lication_detail'),
     
     # ========================================================================
     # STUDENT URLS

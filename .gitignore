@@ -2,6 +2,6 @@ __pycache__/
 *.pyc
 *.log
 *.pot
-db.sqlite3
+exam_tracking/db.sqlite3
 media/
 static/
