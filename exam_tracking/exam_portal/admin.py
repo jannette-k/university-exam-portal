@@ -175,9 +175,9 @@ class ExamMarkingInline(admin.StackedInline):
 
 @admin.register(ExamApplication)
 class ExamApplicationAdmin(admin.ModelAdmin):
-    list_display = ('application_id', 'student_name', 'unit_code', 'exam_type', 
+    list_display = ('application_id', 'student_name', 'unit_code', 'exam_type', 'reason_badge',
                    'status_badge', 'auto_verified', 'submitted_at')
-    list_filter = ('status', 'exam_type', 'auto_verified', 'year_of_study', 'semester_taken', 'submitted_at')
+    list_filter = ('status', 'exam_type', 'reason','auto_verified', 'year_of_study', 'semester_taken', 'submitted_at')
     search_fields = ('application_id', 'student__registration_number', 'student__first_name', 
                     'student__last_name', 'unit_code', 'unit_name')
     readonly_fields = ('application_id', 'submitted_at', 'updated_at')
@@ -192,7 +192,7 @@ class ExamApplicationAdmin(admin.ModelAdmin):
                       'year_taken', 'semester_taken')
         }),
         ('Document & Declaration', {
-            'fields': ('supporting_document', 'declaration_accepted')
+            'fields': ('reason','supporting_document', 'declaration_accepted')
         }),
         ('Assignment', {
             'fields': ('assigned_lecturer',)
@@ -206,6 +206,20 @@ class ExamApplicationAdmin(admin.ModelAdmin):
     def student_name(self, obj):
         return f"{obj.student.first_name} {obj.student.last_name}"
     student_name.short_description = 'Student'
+
+    def reason_badge(self, obj):
+        colors = {
+            'compassion': '#17A2B8',  # Cyan
+            'medical': '#DC3545',      # Red
+            'financial': '#FFC107',    # Yellow
+        }
+        color = colors.get(obj.reason, "#5D6F7E")
+        return format_html(
+            '<span style="background-color: {}; color: white; padding: 3px 10px; '
+            'border-radius: 3px; font-weight: bold;">{}</span>',
+            color, obj.get_reason_display()
+        )
+    reason_badge.short_description = 'Reason'
     
     def status_badge(self, obj):
         colors = {

@@ -301,21 +301,23 @@ class ExamApplicationForm(forms.ModelForm):
             'school','program',
 
             'year_of_study','exam_type','unit_name','unit_code',
-            'year_taken','semester_taken','supporting_document','declaration_accepted',
+            'year_taken','semester_taken','supporting_document','reason','declaration_accepted',
 
         ]
         widgets = {
             'year_of_study': forms.Select(attrs={'class': 'form-control'}),
-            'exam_type': forms.Select(attrs={'class': 'form-control'}),
+            'exam_type': forms.Select(attrs={'class': 'form-control','id': 'id_exam_type'}),
             'unit_name': forms.TextInput(attrs={'class': 'form-control'}),
             'unit_code': forms.TextInput(attrs={'class': 'form-control'}),
             'year_taken': forms.Select(attrs={'class': 'form-control'}),
             # 'year_taken': forms.NumberInput(attrs={'class': 'form-control', 'min': '2015', 'max': '2025'}),
             'semester_taken': forms.Select(attrs={'class': 'form-control'}),
+            'reason': forms.Select(attrs={'class': 'form-control','id': 'id_reason'}),
             'supporting_document': forms.FileInput(attrs={'class': 'form-control'}),
             'declaration_accepted': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
         labels = {
+            'reason': 'Reason for Application',
             'declaration_accepted': 'I declare that the information provided is true and correct',
         }
     def __init__(self, *args, **kwargs):
@@ -340,6 +342,13 @@ class ExamApplicationForm(forms.ModelForm):
            current_year = int(student.year_of_study)
            available_years = [(str(y), f'Year {y}') for y in range(1, current_year)]
            self.fields['year_taken'].choices = available_years
+
+        exam_type = self.initial.get('exam_type') or self.data.get('exam_type')
+        if exam_type in ['retake', 'resit']: 
+            self.fields['reason'].initial = 'finance' 
+            self.fields['reason'].widget = forms.HiddenInput() 
+        elif exam_type == 'special': 
+            self.fields['reason'].widget = forms.Select(choices=[ ('compassionate', 'Compassionate'), ('medical', 'Medical'), ('finance', 'Finance'), ])
 
     def clean_declaration_accepted(self):
         accepted = self.cleaned_data.get('declaration_accepted')
@@ -371,19 +380,19 @@ class ApplicationReviewForm(forms.ModelForm):
             'comments': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
         }
 
-        def __init__(self, *args, application=None, **kwargs):
-            application = kwargs.pop('application', None)
-            super().__init__(*args, **kwargs)
-
-            choices =[
-                ('approved', 'Approved'),
-                ('rejected', 'Rejected'),
+    def __init__(self, *args, application=None, **kwargs):
+        self.application = kwargs.pop('application', None)
+        super().__init__(*args, **kwargs)
+        choices =[
+            ('approved', 'Approved'),
+            ('rejected', 'Rejected'),
             ]
-            if self.application and self.application.status == 'submitted_to_officer':
-                choices.append(('uploaded_to_portal', 'Uploaded to Portal'))
+        if self.application and self.application.status == 'submitted_to_officer':
+            choices.append(('uploaded_to_portal', 'Uploaded to Portal'))
 
             self.fields['decision'].choices = choices
             self.disabled_choices = []
+
             if self.application and self.application.status == 'submitted_to_officer':
                 self.disabled_choices = ['approved', 'rejected']
 

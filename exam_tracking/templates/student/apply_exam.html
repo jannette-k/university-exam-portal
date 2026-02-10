@@ -83,6 +83,11 @@
                         {{ form.semester_taken }}
                     </div>
                     <div class="mb-3">
+                        {{ form.reason.label_tag }}
+                        {{ form.reason }}
+                    </div>
+
+                    <div class="mb-3">
                         {{ form.supporting_document.label_tag }}
                         {{ form.supporting_document }}
                     </div>
@@ -104,3 +109,25 @@
     </div>
 </div>
 {% endblock %}
+<script>
+console.log("Exam type field:", examTypeField);
+
+ document.addEventListener("DOMContentLoaded", function() { 
+    const examTypeField = document.getElementById("id_exam_type"); 
+    const reasonField = document.getElementById("id_reason");
+
+    function updateReasonField() {
+        if (examTypeField.value === "retake" || examTypeField.value === "resit") {
+            reasonField.value = "finance";
+            reasonField.style.display = "none";
+        } else if (examTypeField.value === "special") {
+            reasonField.style.display = "inline";
+        } else {
+            reasonField.style.display = "inline";
+        }    
+ }
+    
+updateReasonField();
+examTypeField.addEventListener("change", updateReasonField);
+}); 
+</script>

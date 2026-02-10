@@ -316,6 +316,7 @@ class Command(BaseCommand):
         ]
         
         exam_types = ['resit', 'retake', 'special']
+        reasons = ['compassion', 'medical', 'financial']
         
         # Create 80-100 applications
         for i in range(random.randint(80, 100)):
@@ -338,8 +339,12 @@ class Command(BaseCommand):
 
                if unit_assignments.exists():
                   assigned_lecturer = random.choice(unit_assignments).lecturer
-
-
+            try: 
+                eo = ExamOfficer.objects.get(department=student.school) 
+            except ExamOfficer.DoesNotExist: 
+                eo = None 
+             
+            # reasons = ['compassion', 'medical', 'financial']
             # Create application
             application = ExamApplication.objects.create(
                 student=student,
@@ -351,11 +356,13 @@ class Command(BaseCommand):
                 year_taken=year_taken_value,
                 # year_taken=random.randint(2022, 2024),
                 semester_taken=random.choice(['1', '2']),
+                reason=random.choice(reasons),
                 supporting_document='documents/sample_document.pdf',
                 declaration_accepted=True,
                 status=status,
                 auto_verified=random.choice([True, False]),
-                assigned_lecturer=assigned_lecturer
+                assigned_lecturer=assigned_lecturer,
+                exam_officer=eo
                 # assigned_lecturer=unit_assignment.lecturer if status in ['approved', 'exam_received', 'marking_complete', 'submitted_to_officer', 'uploaded_to_portal'] else None,
             )
             # application.unit = Unit.objects.get(unit_code=application.unit_code)

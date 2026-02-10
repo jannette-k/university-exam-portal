@@ -213,11 +213,17 @@ class ExamApplication(models.Model):
         ('1', 'Semester 1'),
         ('2', 'Semester 2'),
     )
+
+    REASON_CHOICES = (
+        ('compassion', 'Compassionate Grounds'),
+        ('medical', 'Medical Reasons'),
+        ('financial', 'Financial Proof'),
+    )
     
     application_id = models.CharField(max_length=20, unique=True, editable=False, null=True, blank=True)
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='applications')
     unit = models.ForeignKey(Unit, on_delete=models.SET_NULL, null=True, blank=True)
-
+    exam_officer = models.ForeignKey(ExamOfficer, on_delete=models.SET_NULL, null=True, blank=True, related_name='applications')
 
     # Academic details
     # This year_of_study should also be included in student model too
@@ -231,6 +237,7 @@ class ExamApplication(models.Model):
     
     # Document and verification
     supporting_document = models.FileField(upload_to='documents/%Y/%m/%d/')
+    reason = models.CharField(max_length=20, choices=REASON_CHOICES, blank=True, null=True)
     declaration_accepted = models.BooleanField(default=False)
     
     # Status tracking
@@ -295,6 +302,15 @@ class ExamApplication(models.Model):
             }
         color, label = mapping.get(self.exam_type, ('secondary', 'bi-question-circle', self.get_exam_type_display()))
         return f'<span class="badge bg-{color}"></i>{label}</span>'
+    
+    def get_reason_badge(self):
+        mapping = {
+            'compassion': ('primary', 'Compassionate'),
+            'medical': ('danger', 'Medical'),
+            'financial': ('warning', 'Financial'),
+        }
+        color, label = mapping.get(self.reason, ('secondary', self.get_reason_display()))
+        return f'<span class="badge bg-{color}">{label}</span>'
 
     def __str__(self):
         return f"{self.application_id} - {self.student.registration_number} - {self.unit_code}"

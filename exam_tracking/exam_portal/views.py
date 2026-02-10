@@ -465,8 +465,16 @@ def student_apply_exam(request):
             application = form.save(commit=False)
             application.student = student
             application.status = 'submitted'
+            
+            try:
+                eo = ExamOfficer.objects.get(department=student.school)
+                application.exam_officer = eo
+            except ExamOfficer.DoesNotExist:
+                messages.error(request, f"No exam officer found for {student.school}.") 
+                return redirect('student_apply_exam')
+            
             application.save()
-          
+            
             # Create notification
             Notification.objects.create(
                 student=student,
@@ -591,21 +599,28 @@ def officer_dashboard(request):
     except:
         messages.error(request, 'Officer profile not found.')
         return redirect('login')
-    
+    applications = ExamApplication.objects.filter(exam_officer=officer)
     # Get applications for review
     pending_applications = ExamApplication.objects.filter(
+        exam_officer=officer,
         status__in=['submitted', 'under_review']
     ).select_related('student').order_by('-submitted_at')[:10]
     
     # Statistics
-    total_pending = ExamApplication.objects.filter(status='submitted').count()
-    under_review = ExamApplication.objects.filter(status='under_review').count()
+    total_pending = ExamApplication.objects.filter(
+        exam_officer = officer,
+        status='submitted').count()
+    under_review = ExamApplication.objects.filter(
+        exam_officer = officer,
+        status='under_review').count()
     approved_today = ExamApplication.objects.filter(
+        exam_officer = officer,
         status='approved',
         updated_at__date=timezone.now().date()
     ).count()
     
     context = {
+        "applications": applications,
         'officer': officer,
         'pending_applications': pending_applications,
         'total_pending': total_pending,
@@ -625,9 +640,9 @@ def officer_review_applications(request):
         messages.error(request, 'Officer profile not found.')
         return redirect('login')
     
-    applications = ExamApplication.objects.select_related(
-        'student','assigned_lecturer'
-        ).order_by('-updated_at')
+    applications = ExamApplication.objects.filter(
+        exam_officer=officer
+        ).select_related('student','assigned_lecturer').order_by('-updated_at')
     # applications = ExamApplication.objects.filter(
     #     status__in=['submitted', 'under_review']
     # ).select_related('student','assigned_lecturer').order_by('-submitted_at')
@@ -635,12 +650,25 @@ def officer_review_applications(request):
     # Filters
     status_filter = request.GET.get('status', '')
     exam_type_filter = request.GET.get('exam_type', '')
+    reason_filter = request.GET.get('reason', '') 
+    search_query = request.GET.get('search', '') 
     
     if status_filter:
         applications = applications.filter(status=status_filter)
     
     if exam_type_filter:
         applications = applications.filter(exam_type=exam_type_filter)
+    if reason_filter:
+        applications = applications.filter(reason=reason_filter)
+    
+    if search_query:
+        applications = applications.filter(
+            Q(application_id__icontains=search_query) |
+            Q(student__registration_number__icontains=search_query) |
+            Q(unit_code__icontains=search_query) |
+            Q(student__first_name__icontains=search_query) |
+            Q(student__last_name__icontains=search_query)
+        )    
     
     paginator = Paginator(applications, 20)
     page_number = request.GET.get('page')
@@ -650,6 +678,11 @@ def officer_review_applications(request):
         'applications': applications_page,
         'status_filter': status_filter,
         'exam_type_filter': exam_type_filter,
+        'reason_filter': reason_filter,  
+        'search_query': search_query,  
+        'status_choices': ExamApplication.STATUS_CHOICES,
+        'exam_type_choices': ExamApplication.EXAM_TYPE_CHOICES, 
+        'reason_choices': ExamApplication.REASON_CHOICES,
     }
     
     return render(request, 'officer/review_applications.html', context)
