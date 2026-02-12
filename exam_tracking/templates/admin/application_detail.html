@@ -1,0 +1,378 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Application Detail - {{ application.application_id }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-start">
+        <div>
+            <h1 class="page-title">Application Details</h1>
+            <p class="page-subtitle">{{ application.application_id }}</p>
+        </div>
+        <div>
+            <a href="{% url 'admin_applications_list' %}" class="btn btn-secondary">
+                <i class="bi bi-arrow-left"></i> Back to List
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Left Column: Application Info -->
+    <div class="col-lg-8">
+        <!-- Student Information -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-person-circle"></i> Student Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless mb-0">
+                    <tbody>
+                        <tr>
+                            <th width="30%">Registration Number:</th>
+                            <td>{{ application.student.registration_number }}</td>
+                        </tr>
+                        <tr>
+                            <th>Name:</th>
+                            <td>{{ application.student.first_name }} {{ application.student.last_name }}</td>
+                        </tr>
+                        <tr>
+                            <th>Email:</th>
+                            <td>{{ application.student.email }}</td>
+                        </tr>
+                        <tr>
+                            <th>Phone:</th>
+                            <td>{{ application.student.phone_number|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>School:</th>
+                            <td>{{ application.student.get_school_display|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Program:</th>
+                            <td>{{ application.student.get_program_display|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Current Year of Study:</th>
+                            <td>
+                                {% if application.student.year_of_study %}
+                                    Year {{ application.student.year_of_study }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Application Details -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-file-earmark-text"></i> Application Details
+                </h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless mb-0">
+                    <tbody>
+                        <tr>
+                            <th width="30%">Application ID:</th>
+                            <td><strong>{{ application.application_id }}</strong></td>
+                        </tr>
+                        <tr>
+                            <th>Exam Type:</th>
+                            <td>{{ application.get_exam_type_badge|safe }}</td>
+                        </tr>
+                        <tr>
+                            <th>Unit Code:</th>
+                            <td><strong>{{ application.unit_code }}</strong></td>
+                        </tr>
+                        <tr>
+                            <th>Unit Name:</th>
+                            <td>{{ application.unit_name }}</td>
+                        </tr>
+                        <tr>
+                            <th>Year Taken:</th>
+                            <td>Year {{ application.year_taken }}</td>
+                        </tr>
+                        <tr>
+                            <th>Semester Taken:</th>
+                            <td>Semester {{ application.semester_taken }}</td>
+                        </tr>
+                        <tr>
+                            <th>Year of Study (at time of application):</th>
+                            <td>Year {{ application.year_of_study }}</td>
+                        </tr>
+                        <tr>
+                            <th>Reason:</th>
+                            <td>
+                                {% if application.reason %}
+                                    {{ application.get_reason_badge|safe }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Declaration Accepted:</th>
+                            <td>
+                                {% if application.declaration_accepted %}
+                                    <span class="badge bg-success">Yes</span>
+                                {% else %}
+                                    <span class="badge bg-danger">No</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Auto Verified:</th>
+                            <td>
+                                {% if application.auto_verified %}
+                                    <span class="badge bg-success">Yes</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">No</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Supporting Document:</th>
+                            <td>
+                                {% if application.supporting_document %}
+                                    <a href="{{ application.supporting_document.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-download"></i> Download Document
+                                    </a>
+                                {% else %}
+                                    <span class="text-muted">No document uploaded</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Submitted At:</th>
+                            <td>{{ application.submitted_at|date:"M d, Y h:i A" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Last Updated:</th>
+                            <td>{{ application.updated_at|date:"M d, Y h:i A" }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- OCR Results -->
+        {% if ocr_result %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-file-text"></i> OCR Verification Results
+                </h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless mb-3">
+                    <tbody>
+                        <tr>
+                            <th width="30%">Confidence Score:</th>
+                            <td>
+                                <div class="progress" style="height: 25px;">
+                                    <div class="progress-bar {% if ocr_result.confidence_score >= 0.7 %}bg-success{% elif ocr_result.confidence_score >= 0.4 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                         role="progressbar" 
+                                         style="width: {{ ocr_result.confidence_score|floatformat:0|add:'%' }}"
+                                         aria-valuenow="{{ ocr_result.confidence_score }}" 
+                                         aria-valuemin="0" 
+                                         aria-valuemax="100">
+                                        {{ ocr_result.confidence_score|floatformat:1 }}%
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Verified:</th>
+                            <td>
+                                {% if ocr_result.verified %}
+                                    <span class="badge bg-success">Verified</span>
+                                {% else %}
+                                    <span class="badge bg-warning">Not Verified</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Keywords Found:</th>
+                            <td>
+                                {% for keyword in ocr_result.keywords_found %}
+                                    <span class="badge bg-info me-1">{{ keyword }}</span>
+                                {% empty %}
+                                    <span class="text-muted">None</span>
+                                {% endfor %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Processed At:</th>
+                            <td>{{ ocr_result.processed_at|date:"M d, Y h:i A" }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h6>OCR Summary:</h6>
+                <div class="alert alert-light">
+                    {{ ocr_result.ocr_summary|linebreaks }}
+                </div>
+
+                <h6>Extracted Text:</h6>
+                <div class="alert alert-secondary">
+                    <pre class="mb-0" style="white-space: pre-wrap;">{{ ocr_result.extracted_text }}</pre>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Reviews -->
+        {% if reviews %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-chat-left-text"></i> Review History
+                </h5>
+            </div>
+            <div class="card-body">
+                {% for review in reviews %}
+                <div class="border-bottom pb-3 mb-3">
+                    <div class="d-flex justify-content-between mb-2">
+                        <strong>{{ review.reviewed_by.first_name }} {{ review.reviewed_by.last_name }}</strong>
+                        <small class="text-muted">{{ review.reviewed_at|date:"M d, Y h:i A" }}</small>
+                    </div>
+                    <div class="mb-2">
+                        <strong>Decision:</strong> 
+                        {% if review.decision == 'approved' %}
+                            <span class="badge bg-success">Approved</span>
+                        {% elif review.decision == 'rejected' %}
+                            <span class="badge bg-danger">Rejected</span>
+                        {% else %}
+                            <span class="badge bg-warning">Pending</span>
+                        {% endif %}
+                    </div>
+                    {% if review.comments %}
+                    <div>
+                        <strong>Comments:</strong>
+                        <p class="mb-0 text-muted">{{ review.comments }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Marking Information -->
+        {% if marking %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-clipboard-check"></i> Marking Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless mb-0">
+                    <tbody>
+                        <tr>
+                            <th width="30%">Lecturer:</th>
+                            <td>{{ marking.lecturer.first_name }} {{ marking.lecturer.last_name }}</td>
+                        </tr>
+                        <tr>
+                            <th>Marks:</th>
+                            <td>
+                                {% if marking.marks %}
+                                    <strong class="text-primary">{{ marking.marks }}%</strong>
+                                {% else %}
+                                    <span class="text-muted">Not marked yet</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Comments:</th>
+                            <td>{{ marking.comments|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Marked At:</th>
+                            <td>{{ marking.marked_at|date:"M d, Y h:i A" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Last Updated:</th>
+                            <td>{{ marking.updated_at|date:"M d, Y h:i A" }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Right Column: Status & Actions -->
+    <div class="col-lg-4">
+        <!-- Current Status -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-info-circle"></i> Current Status
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">Status:</label>
+                    <div>{{ application.get_status_badge|safe }}</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Assigned Lecturer:</label>
+                    <div>
+                        {% if application.assigned_lecturer %}
+                            <strong>{{ application.assigned_lecturer.first_name }} {{ application.assigned_lecturer.last_name }}</strong><br>
+                            <small class="text-muted">{{ application.assigned_lecturer.email }}</small>
+                        {% else %}
+                            <span class="text-muted">Not assigned yet</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if application.exam_officer %}
+                <div class="mb-0">
+                    <label class="form-label">Exam Officer:</label>
+                    <div>
+                        <strong>{{ application.exam_officer.first_name }} {{ application.exam_officer.last_name }}</strong><br>
+                        <small class="text-muted">{{ application.exam_officer.email }}</small>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="bi bi-lightning"></i> Quick Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-primary" type="button">
+                        <i class="bi bi-pencil"></i> Update Status
+                    </button>
+                    <button class="btn btn-outline-primary" type="button">
+                        <i class="bi bi-person-plus"></i> Assign Lecturer
+                    </button>
+                    <button class="btn btn-outline-secondary" type="button">
+                        <i class="bi bi-printer"></i> Print Details
+                    </button>
+                    {% if application.supporting_document %}
+                    <a href="{{ application.supporting_document.url }}" target="_blank" class="btn btn-outline-info">
+                        <i class="bi bi-download"></i> Download Document
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

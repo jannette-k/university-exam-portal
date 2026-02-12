@@ -76,10 +76,20 @@ def logout_view(request):
 # ============================================================================
 # ADMIN DASHBOARD & VIEWS
 # ============================================================================
+# Fixed admin_dashboard view - SQLite compatible
+
+from django.shortcuts import render, redirect
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from django.db.models import Count
+from django.db.models.functions import ExtractMonth
+from django.utils import timezone
+from datetime import timedelta
+import json
 
 @login_required
 def admin_dashboard(request):
-    """Admin dashboard with system overview"""
+    """Admin dashboard with system overview and analytics"""
     if not (request.user.is_superuser or request.user.is_staff):
         messages.error(request, 'Access denied.')
         return redirect('dashboard_redirect')
@@ -91,35 +101,120 @@ def admin_dashboard(request):
     total_applications = ExamApplication.objects.count()
     
     # Recent applications
-    recent_applications = ExamApplication.objects.select_related('student').order_by('-submitted_at')[:10]
+    recent_applications = ExamApplication.objects.select_related(
+        'student'
+    ).order_by('-submitted_at')[:10]
     
-    # Applications by status
-    status_stats = ExamApplication.objects.values('status').annotate(count=Count('id'))
+    # Applications by status - Convert to JSON-safe format
+    status_stats = list(
+        ExamApplication.objects.values('status')
+        .annotate(count=Count('id'))
+        .order_by('-count')
+    )
     
-    # Applications by exam type
-    exam_type_stats = ExamApplication.objects.values('exam_type').annotate(count=Count('id'))
+    # Applications by exam type - Convert to JSON-safe format
+    exam_type_stats = list(
+        ExamApplication.objects.values('exam_type')
+        .annotate(count=Count('id'))
+        .order_by('exam_type')
+    )
     
-    # Monthly application trends (last 6 months)
+    # Monthly application trends (last 6 months) - SQLite Compatible
     six_months_ago = timezone.now() - timedelta(days=180)
-    monthly_apps = ExamApplication.objects.filter(
+    monthly_apps_raw = ExamApplication.objects.filter(
         submitted_at__gte=six_months_ago
-    ).extra(
-        select={'month': 'EXTRACT(month FROM submitted_at)'}
-    ).values('month').annotate(count=Count('id')).order_by('month')
+    ).annotate(
+        month=ExtractMonth('submitted_at')
+    ).values('month').annotate(
+        count=Count('id')
+    ).order_by('month')
     
+    # Convert to list for JSON serialization
+    monthly_apps = list(monthly_apps_raw)
+    
+    # Convert QuerySets to JSON for JavaScript
     context = {
         'total_students': total_students,
         'total_officers': total_officers,
         'total_lecturers': total_lecturers,
         'total_applications': total_applications,
         'recent_applications': recent_applications,
-        'status_stats': status_stats,
-        'exam_type_stats': exam_type_stats,
-        'monthly_apps': monthly_apps,
+        'status_stats': json.dumps(status_stats),  # JSON string for JS
+        'exam_type_stats': json.dumps(exam_type_stats),  # JSON string for JS
+        'monthly_apps': json.dumps(monthly_apps),  # JSON string for JS
     }
     
     return render(request, 'admin/dashboard.html', context)
 
+
+# Alternative approach if ExtractMonth doesn't work:
+# You can also use strftime for SQLite
+
+@login_required
+def admin_dashboard(request):
+    """Admin dashboard - Alternative implementation using Python for grouping"""
+    if not (request.user.is_superuser or request.user.is_staff):
+        messages.error(request, 'Access denied.')
+        return redirect('dashboard_redirect')
+    
+    from collections import defaultdict
+    
+    # Statistics
+    total_students = Student.objects.count()
+    total_officers = ExamOfficer.objects.count()
+    total_lecturers = Lecturer.objects.count()
+    total_applications = ExamApplication.objects.count()
+    
+    # Recent applications
+    recent_applications = ExamApplication.objects.select_related(
+        'student'
+    ).order_by('-submitted_at')[:10]
+    
+    # Applications by status
+    status_stats = list(
+        ExamApplication.objects.values('status')
+        .annotate(count=Count('id'))
+        .order_by('-count')
+    )
+    
+    # Applications by exam type
+    exam_type_stats = list(
+        ExamApplication.objects.values('exam_type')
+        .annotate(count=Count('id'))
+        .order_by('exam_type')
+    )
+    
+    # Monthly application trends - Pure Python approach
+    six_months_ago = timezone.now() - timedelta(days=180)
+    applications = ExamApplication.objects.filter(
+        submitted_at__gte=six_months_ago
+    ).values_list('submitted_at', flat=True)
+    
+    # Group by month using Python
+    monthly_counts = defaultdict(int)
+    for app_date in applications:
+        month = app_date.month
+        monthly_counts[month] += 1
+    
+    # Convert to list format expected by the template
+    monthly_apps = [
+        {'month': month, 'count': count} 
+        for month, count in sorted(monthly_counts.items())
+    ]
+    
+    # Convert to JSON for JavaScript
+    context = {
+        'total_students': total_students,
+        'total_officers': total_officers,
+        'total_lecturers': total_lecturers,
+        'total_applications': total_applications,
+        'recent_applications': recent_applications,
+        'status_stats': json.dumps(status_stats),
+        'exam_type_stats': json.dumps(exam_type_stats),
+        'monthly_apps': json.dumps(monthly_apps),
+    }
+    
+    return render(request, 'admin/dashboard.html', context)
 
 @login_required
 def admin_students_list(request):

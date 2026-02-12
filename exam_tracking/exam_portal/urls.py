@@ -25,16 +25,16 @@ urlpatterns = [
 
     
     # Officers Management
-    path('admin/officers/', views.admin_officers_list, name='admin_officers_list'),
-    path('admin/officers/create/', views.admin_officer_create, name='admin_officer_create'),
+    path('admin-officers/', views.admin_officers_list, name='admin_officers_list'),
+    path('admin-officers/create/', views.admin_officer_create, name='admin_officer_create'),
     
     # Lecturers Management
-    path('admin/lecturers/', views.admin_lecturers_list, name='admin_lecturers_list'),
-    path('admin/lecturers/create/', views.admin_lecturer_create, name='admin_lecturer_create'),
+    path('admin-lecturers/', views.admin_lecturers_list, name='admin_lecturers_list'),
+    path('admin-lecturers/create/', views.admin_lecturer_create, name='admin_lecturer_create'),
     
     # Applications Management
-    path('admin/applications/', views.admin_applications_list, name='admin_applications_list'),
-    path('admin/applications/<str:app_id>/', views.admin_application_detail, name='admin_app9lication_detail'),
+    path('admin-applications/', views.admin_applications_list, name='admin_applications_list'),
+    path('admin-applications/<str:app_id>/', views.admin_application_detail, name='admin_application_detail'),
     
     # ========================================================================
     # STUDENT URLS

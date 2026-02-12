@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Applications Management - Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1 class="page-title">Applications Management</h1>
+    <p class="page-subtitle">View and manage all exam applications</p>
+</div>
+
+<!-- Search and Filter Section -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" action="{% url 'admin_applications_list' %}">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label for="search" class="form-label">Search</label>
+                    <input 
+                        type="text" 
+                        class="form-control" 
+                        id="search" 
+                        name="search" 
+                        placeholder="Application ID, student reg, unit code..." 
+                        value="{{ search_query }}"
+                    >
+                </div>
+                <div class="col-md-3">
+                    <label for="status" class="form-label">Status</label>
+                    <select class="form-select" id="status" name="status">
+                        <option value="">All Statuses</option>
+                        {% for code, name in status_choices %}
+                            <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>
+                                {{ name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="exam_type" class="form-label">Exam Type</label>
+                    <select class="form-select" id="exam_type" name="exam_type">
+                        <option value="">All Types</option>
+                        {% for code, name in exam_type_choices %}
+                            <option value="{{ code }}" {% if exam_type_filter == code %}selected{% endif %}>
+                                {{ name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label d-block">&nbsp;</label>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search"></i> Filter
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Summary Stats -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <p class="mb-0">
+            <strong>Total Applications:</strong> {{ applications.paginator.count }}
+        </p>
+    </div>
+</div>
+
+<!-- Applications Table -->
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Application ID</th>
+                        <th>Student</th>
+                        <th>Unit</th>
+                        <th>Exam Type</th>
+                        <th>Year Taken</th>
+                        <th>Semester</th>
+                        <th>Status</th>
+                        <th>Assigned Lecturer</th>
+                        <th>Submitted</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for app in applications %}
+                    <tr>
+                        <td>
+                            <strong>{{ app.application_id }}</strong>
+                        </td>
+                        <td>
+                            <div>
+                                <strong>{{ app.student.first_name }} {{ app.student.last_name }}</strong>
+                            </div>
+                            <small class="text-muted">{{ app.student.registration_number }}</small>
+                        </td>
+                        <td>
+                            <div>
+                                <strong>{{ app.unit_code }}</strong>
+                            </div>
+                            <small class="text-muted">{{ app.unit_name|truncatewords:4 }}</small>
+                        </td>
+                        <td>{{ app.get_exam_type_badge|safe }}</td>
+                        <td>Year {{ app.year_taken }}</td>
+                        <td>Semester {{ app.semester_taken }}</td>
+                        <td>{{ app.get_status_badge|safe }}</td>
+                        <td>
+                            {% if app.assigned_lecturer %}
+                                {{ app.assigned_lecturer.first_name }} {{ app.assigned_lecturer.last_name }}
+                            {% else %}
+                                <span class="text-muted">Not Assigned</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div>{{ app.submitted_at|date:"M d, Y" }}</div>
+                            <small class="text-muted">{{ app.submitted_at|time:"h:i A" }}</small>
+                        </td>
+                        <td>
+                            <a href="{% url 'admin_application_detail' app.application_id %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> View
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="10" class="text-center py-5">
+                            <i class="bi bi-inbox" style="font-size: 3rem; color: #ccc;"></i>
+                            <p class="mt-3 text-muted">No applications found</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if applications.has_other_pages %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if applications.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page=1{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if exam_type_filter %}&exam_type={{ exam_type_filter }}{% endif %}">
+                        First
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ applications.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if exam_type_filter %}&exam_type={{ exam_type_filter }}{% endif %}">
+                        Previous
+                    </a>
+                </li>
+                {% endif %}
+
+                <li class="page-item active">
+                    <span class="page-link">
+                        Page {{ applications.number }} of {{ applications.paginator.num_pages }}
+                    </span>
+                </li>
+
+                {% if applications.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ applications.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if exam_type_filter %}&exam_type={{ exam_type_filter }}{% endif %}">
+                        Next
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ applications.paginator.num_pages }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if exam_type_filter %}&exam_type={{ exam_type_filter }}{% endif %}">
+                        Last
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
